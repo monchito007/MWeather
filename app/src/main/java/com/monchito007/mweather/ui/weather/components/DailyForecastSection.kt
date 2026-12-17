@@ -14,11 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +34,7 @@ import com.monchito007.mweather.domain.model.DailyForecast
 import com.monchito007.mweather.ui.theme.MWeatherTheme
 import com.monchito007.mweather.ui.weather.TemperatureUnit
 import com.monchito007.mweather.ui.weather.WeatherUtils
+import androidx.compose.material3.HorizontalDivider
 
 @Composable
 fun DailyForecastSection(
@@ -51,56 +49,22 @@ fun DailyForecastSection(
     val overallMin = dailyForecast.mapNotNull { it.minTemp }.minOrNull()
     val overallMax = dailyForecast.mapNotNull { it.maxTemp }.maxOrNull()
 
-    Column(
-        modifier = modifier.fillMaxWidth()
+    SectionCard(
+        icon = Icons.Rounded.CalendarMonth,
+        title = stringResource(R.string.daily_forecast_title),
+        modifier = modifier
     ) {
-        // Section Header
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.CalendarMonth,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.daily_forecast_title),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // Card wrapping 7-day items
-        ElevatedCard(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.elevatedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp, horizontal = 12.dp)
-            ) {
-                dailyForecast.forEachIndexed { index, day ->
-                    DailyForecastRowItem(
-                        day = day,
-                        index = index,
-                        unit = unit,
-                        overallMin = overallMin,
-                        overallMax = overallMax,
-                        isHappyMode = isHappyMode
-                    )
-                }
+        Column(modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
+            dailyForecast.forEachIndexed { index, day ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DailyForecastRowItem(
+                    day = day,
+                    index = index,
+                    unit = unit,
+                    overallMin = overallMin,
+                    overallMax = overallMax,
+                    isHappyMode = isHappyMode
+                )
             }
         }
     }

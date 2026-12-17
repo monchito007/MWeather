@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -620,6 +621,70 @@ class WeatherViewModelTest {
         advanceUntilIdle()
         assertFalse(key in viewModel.uiState.value.failedFavorites)
         assertNotNull(viewModel.uiState.value.favoriteWeather[key])
+    }
+
+    /** Loads Paris as if it had been downloaded [minutes] ago; later downloads are recent. */
+    private fun TestScope.viewModelWithWeatherFrom(minutes: Long): WeatherViewModel {
+        val now = System.currentTimeMillis()
+        fakeRepository.transform = { it.copy(fetchedAtMillis = now - minutes * 60_000L) }
+        val viewModel = bareViewModel()
+        viewModel.loadWeather(48.85, 2.35, "Paris, France")
+        advanceUntilIdle()
+        fakeRepository.transform = { it.copy(fetchedAtMillis = now) }
+        return viewModel
+    }
+
+    @Test
+    fun oldWeatherIsRefreshedSilentlyWhenTheMainPageIsShown() = runTest {
+        val viewModel = viewModelWithWeatherFrom(minutes = 60)
+        val old = viewModel.uiState.value.weather?.fetchedAtMillis ?: 0L
+
+        viewModel.onMainPageShown()
+        assertFalse(viewModel.uiState.value.isRefreshing)
+        advanceUntilIdle()
+
+        val weather = viewModel.uiState.value.weather
+        assertEquals("Paris, France", weather?.locationName)
+        assertTrue((weather?.fetchedAtMillis ?: 0L) > old)
+        assertEquals(2, fakeRepository.weatherRequests)
+    }
+
+    @Test
+    fun recentWeatherIsNotDownloadedAgain() = runTest {
+        val viewModel = viewModelWithWeatherFrom(minutes = 5)
+
+        viewModel.onMainPageShown()
+        advanceUntilIdle()
+
+        assertEquals(1, fakeRepository.weatherRequests)
+    }
+
+    @Test
+    fun failedSilentRefreshKeepsTheOldWeatherWithoutAnError() = runTest {
+        val viewModel = viewModelWithWeatherFrom(minutes = 60)
+        val old = viewModel.uiState.value.weather
+        fakeRepository.shouldReturnError = true
+
+        viewModel.onMainPageShown()
+        advanceUntilIdle()
+
+        assertEquals(old, viewModel.uiState.value.weather)
+        assertNull(viewModel.uiState.value.errorMessageRes)
+        assertEquals(2, fakeRepository.weatherRequests)
+    }
+
+    @Test
+    fun choosingACityCancelsTheSilentRefresh() = runTest {
+        val viewModel = viewModelWithWeatherFrom(minutes = 60)
+
+        viewModel.onMainPageShown()
+        viewModel.selectLocation(
+            LocationSearchResult(id = 1L, name = "Tokyo", country = "Japan", latitude = 35.6762, longitude = 139.6503)
+        )
+        advanceUntilIdle()
+
+        assertEquals("Tokyo, Japan", viewModel.uiState.value.weather?.locationName)
+        assertEquals(2, fakeRepository.weatherRequests) // Paris once, then only Tokyo
     }
 
     @Test

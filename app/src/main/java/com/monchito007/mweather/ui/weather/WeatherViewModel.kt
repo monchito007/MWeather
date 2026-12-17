@@ -13,6 +13,7 @@ import com.monchito007.mweather.data.preferences.UserPreferences
 import com.monchito007.mweather.data.preferences.UserPreferencesRepository
 import com.monchito007.mweather.domain.location.DeviceLocationProvider
 import com.monchito007.mweather.domain.model.LocationSearchResult
+import com.monchito007.mweather.domain.model.Weather
 import com.monchito007.mweather.domain.repository.WeatherRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -36,6 +37,9 @@ class WeatherViewModel(
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
     private var searchJob: Job? = null
+
+    /** Silent refresh of the main city; any load the user asks for cancels it. */
+    private var autoRefreshJob: Job? = null
 
     /** Survives configuration changes, so rotating the screen never triggers a second initial load. */
     private var initialLoadStarted = false
@@ -115,6 +119,7 @@ class WeatherViewModel(
             return
         }
 
+        autoRefreshJob?.cancel()
         viewModelScope.launch {
             val hasExistingData = _uiState.value.weather != null
             _uiState.update { state ->
@@ -180,6 +185,7 @@ class WeatherViewModel(
         longitude: Double? = null,
         locationName: String? = null
     ) {
+        autoRefreshJob?.cancel()
         viewModelScope.launch {
             val hasExistingData = _uiState.value.weather != null
             _uiState.update { state ->
@@ -230,6 +236,32 @@ class WeatherViewModel(
         val name = currentWeather?.locationName ?: selectedLocation?.displayLocation
 
         loadWeather(latitude = lat, longitude = lon, locationName = name)
+    }
+
+    /**
+     * The main page is on screen (called on every return to the app and every few minutes while
+     * it stays open): download its weather again if it is old. Silent: no indicator, and if it
+     * fails the old weather stays, with its real age on the card.
+     */
+    fun onMainPageShown() {
+        val state = _uiState.value
+        val shown = state.weather ?: return
+        if (state.isLoading || state.isRefreshing || autoRefreshJob?.isActive == true) return
+        if (!isOld(shown)) return
+
+        autoRefreshJob = viewModelScope.launch {
+            repository.getWeather(shown.latitude, shown.longitude, shown.locationName).onSuccess { weather ->
+                // Another city may have been loaded meanwhile.
+                if (_uiState.value.weather !== shown) return@onSuccess
+                hasFreshWeather = true
+                _uiState.update { it.copy(weather = weather, errorMessageRes = null) }
+            }
+        }
+    }
+
+    private fun isOld(weather: Weather): Boolean {
+        val fetchedAt = weather.fetchedAtMillis ?: return true
+        return System.currentTimeMillis() - fetchedAt >= MAX_AGE_MILLIS
     }
 
     fun onSearchQueryChanged(query: String) {
@@ -325,8 +357,8 @@ class WeatherViewModel(
         val key = city.key
         val current = _uiState.value
         if (key in current.loadingFavorites) return
-        val fetchedAt = current.favoriteWeather[key]?.fetchedAtMillis
-        if (!force && fetchedAt != null && System.currentTimeMillis() - fetchedAt < FAVORITE_MAX_AGE_MILLIS) return
+        val shown = current.favoriteWeather[key]
+        if (!force && shown != null && !isOld(shown)) return
 
         _uiState.update { it.copy(loadingFavorites = it.loadingFavorites + key, failedFavorites = it.failedFavorites - key) }
         viewModelScope.launch {
@@ -434,8 +466,8 @@ class WeatherViewModel(
     }
 
     companion object {
-        /** A favorite's weather younger than this is shown again without downloading it. */
-        private const val FAVORITE_MAX_AGE_MILLIS = 15 * 60 * 1000L
+        /** Weather younger than this is not downloaded again unless the user asks. */
+        private const val MAX_AGE_MILLIS = 15 * 60 * 1000L
 
         /** Builds the ViewModel from the app-wide [com.monchito007.mweather.di.AppContainer]. */
         val Factory: ViewModelProvider.Factory = viewModelFactory {

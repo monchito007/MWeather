@@ -1,39 +1,44 @@
 package com.monchito007.mweather.ui.weather.components
 
-import com.monchito007.mweather.R
-import androidx.compose.ui.res.stringArrayResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.WaterDrop
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.monchito007.mweather.R
 import com.monchito007.mweather.domain.model.HourlyForecast
 import com.monchito007.mweather.ui.theme.MWeatherTheme
 import com.monchito007.mweather.ui.weather.TemperatureUnit
@@ -41,173 +46,135 @@ import com.monchito007.mweather.ui.weather.WeatherUtils
 import com.monchito007.mweather.ui.weather.orNoData
 import kotlin.math.roundToInt
 
+/**
+ * Every hour the API gives from now on (up to the end of the 7 days), scrolling sideways.
+ * Tapping the title or any hour shows or hides the wind and humidity of all of them.
+ * [nowLocal] is the place's local time, used to mark the hour in progress as "Now".
+ * [placeKey] identifies the place: a different one starts again from its first hour.
+ */
 @Composable
 fun HourlyForecastSection(
     hourlyForecast: List<HourlyForecast>,
     unit: TemperatureUnit,
     modifier: Modifier = Modifier,
-    isHappyMode: Boolean = false
+    isHappyMode: Boolean = false,
+    nowLocal: String? = null,
+    placeKey: String? = null
 ) {
     if (hourlyForecast.isEmpty()) return
 
-    Column(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        // Section Header
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp)
-        ) {
+    // Without the key the list would stay at the same hour of the previous place's day.
+    val listState = rememberSaveable(placeKey, saver = LazyListState.Saver) { LazyListState() }
+    var showDetails by rememberSaveable { mutableStateOf(false) }
+    val toggleLabel = stringResource(if (showDetails) R.string.hourly_hide_details else R.string.hourly_show_details)
+    val toggle = Modifier.clickable(onClickLabel = toggleLabel) { showDetails = !showDetails }
+    // Keeps the same height for every hour, without an empty gap when no rain is expected at all.
+    val anyRain = hourlyForecast.any { (it.precipitationProbability ?: 0) > 0 }
+
+    SectionCard(
+        icon = Icons.Rounded.Schedule,
+        title = stringResource(R.string.hourly_forecast_title),
+        headerModifier = toggle,
+        trailing = {
+            Text(text = stringResource(R.string.next_7_days), style = MaterialTheme.typography.bodySmall)
             Icon(
-                imageVector = Icons.Rounded.Schedule,
+                imageVector = if (showDetails) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(20.dp)
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.hourly_forecast_title),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = stringResource(R.string.hourly_forecast_count, hourlyForecast.size),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // Hourly LazyRow: every hour the API gives from now on (up to the end of the 7 days)
+        },
+        modifier = modifier
+    ) {
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+            state = listState,
+            contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 10.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             items(hourlyForecast, key = { it.time }) { hour ->
-                HourlyItemCard(
+                HourItem(
                     hourly = hour,
                     unit = unit,
-                    isHappyMode = isHappyMode
+                    isNow = nowLocal != null && hour.time.take(HOUR_LENGTH) == nowLocal.take(HOUR_LENGTH),
+                    showDetails = showDetails,
+                    keepRainLine = anyRain,
+                    isHappyMode = isHappyMode,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .then(toggle)
                 )
             }
         }
     }
 }
 
+/** Length of "2026-11-24T16": date and hour, without the minutes. */
+private const val HOUR_LENGTH = 13
+
 @Composable
-private fun HourlyItemCard(
+private fun HourItem(
     hourly: HourlyForecast,
     unit: TemperatureUnit,
-    modifier: Modifier = Modifier,
-    isHappyMode: Boolean = false
+    isNow: Boolean,
+    showDetails: Boolean,
+    keepRainLine: Boolean,
+    isHappyMode: Boolean,
+    modifier: Modifier = Modifier
 ) {
-    ElevatedCard(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier.width(85.dp)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .defaultMinSize(minWidth = if (showDetails) 78.dp else 66.dp)
+            .padding(vertical = 4.dp, horizontal = 4.dp)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 8.dp)
-        ) {
-            // Short weekday and day of month ("Lun 24") on every card, so the day is always clear
-            val weekday = WeatherUtils.dayOfWeekIndex(hourly.time)
-                ?.let { stringArrayResource(R.array.days_of_week_short)[it] }
-            val dayOfMonth = WeatherUtils.dayOfMonth(hourly.time)
+        // Short weekday and day of month ("Lun 24") on every hour, so the day is always clear
+        val weekday = WeatherUtils.dayOfWeekIndex(hourly.time)
+            ?.let { stringArrayResource(R.array.days_of_week_short)[it] }
+        Text(
+            text = listOfNotNull(weekday, WeatherUtils.dayOfMonth(hourly.time)).joinToString(" ").ifEmpty { " " },
+            style = MaterialTheme.typography.labelSmall
+        )
+        Text(
+            text = if (isNow) stringResource(R.string.now) else WeatherUtils.formatHourlyTime(hourly.time),
+            style = MaterialTheme.typography.labelLarge
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        ColorfulWeatherIcon(
+            weatherCode = hourly.weatherCode,
+            isDay = hourly.isDay,
+            isHappyMode = isHappyMode,
+            modifier = Modifier.size(36.dp)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = unit.formatTemperature(hourly.temperature),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+        )
+
+        if (keepRainLine) {
+            val rainChance = hourly.precipitationProbability?.takeIf { it > 0 }
             Text(
-                text = listOfNotNull(weekday, dayOfMonth).joinToString(" ").ifEmpty { " " },
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary
+                text = rainChance?.let { "$it%" } ?: " ",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.tertiary
             )
-
-            // Hour
-            Text(
-                text = WeatherUtils.formatHourlyTime(hourly.time),
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Medium
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Icon
-            ColorfulWeatherIcon(
-                weatherCode = hourly.weatherCode,
-                isDay = hourly.isDay,
-                isHappyMode = isHappyMode,
-                modifier = Modifier.size(36.dp)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Temperature
-            Text(
-                text = unit.formatTemperature(hourly.temperature),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Precipitation Probability
-            val rainChance = hourly.precipitationProbability
-            if (rainChance != null && rainChance > 0) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.WaterDrop,
-                        contentDescription = stringResource(R.string.rain),
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text(
-                        text = "$rainChance%",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
-                        ),
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
-                }
-            } else {
-                Spacer(modifier = Modifier.height(14.dp))
-            }
-
-            // Expected rain in mm or snow in cm (empty line when dry, so all cards keep the same height)
             PrecipitationAmount(
                 rainMm = hourly.precipitation,
                 snowCm = hourly.snowfall,
                 keepLineWhenDry = true
             )
+        }
 
+        if (showDetails) {
             Spacer(modifier = Modifier.height(4.dp))
-
-            // Wind and humidity for that hour
-            HourlyDetail(
+            HourDetail(
                 icon = Icons.Rounded.Air,
                 description = stringResource(R.string.wind),
                 text = hourly.windSpeed.orNoData { "${it.roundToInt()} km/h" },
                 windDirection = hourly.windDirection
             )
-            HourlyDetail(
+            HourDetail(
                 icon = Icons.Rounded.Opacity,
                 description = stringResource(R.string.humidity),
                 text = hourly.humidity.orNoData { "$it%" }
@@ -217,29 +184,14 @@ private fun HourlyItemCard(
 }
 
 @Composable
-private fun HourlyDetail(
-    icon: ImageVector,
-    description: String,
-    text: String,
-    windDirection: Int? = null
-) {
+private fun HourDetail(icon: ImageVector, description: String, text: String, windDirection: Int? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = icon,
-            contentDescription = description,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(11.dp)
-        )
+        Icon(imageVector = icon, contentDescription = description, modifier = Modifier.size(12.dp))
         Spacer(modifier = Modifier.width(2.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
+        Text(text = text, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         if (windDirection != null) {
             Spacer(modifier = Modifier.width(2.dp))
-            WindArrow(windDirection, size = 11.dp)
+            WindArrow(windDirection, size = 12.dp)
         }
     }
 }
@@ -267,6 +219,7 @@ fun HourlyForecastSectionPreview() {
         HourlyForecastSection(
             hourlyForecast = sampleHourly,
             unit = TemperatureUnit.CELSIUS,
+            nowLocal = "2025-01-01T18:20",
             modifier = Modifier.padding(16.dp)
         )
     }

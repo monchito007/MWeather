@@ -159,6 +159,13 @@ object WeatherUtils {
         return null
     }
 
+    /** Minutes from one local "yyyy-MM-ddTHH:mm" to another (negative if [to] is earlier), or null if invalid. */
+    fun minutesBetween(from: String, to: String): Long? {
+        val start = epochMinutes(from) ?: return null
+        val end = epochMinutes(to) ?: return null
+        return end - start
+    }
+
     /** Minutes since the epoch of a local "yyyy-MM-ddTHH:mm", read as if it were UTC. */
     private fun epochMinutes(localTime: String): Long? = try {
         SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).apply {

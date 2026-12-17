@@ -17,7 +17,10 @@
     <string name="error_no_connection">Sin conexión. Revisa tu red e inténtalo de nuevo.</string>
     <string name="feels_like">Sensación</string>
     <string name="happy_mode_faces">😊  Modo divertido (Caras)</string>
-    <string name="hourly_forecast_count">Próximas %1$d h</string>
+    <string name="next_7_days">Próximos 7 días</string>
+    <string name="now">Ahora</string>
+    <string name="hourly_show_details">Mostrar viento y humedad</string>
+    <string name="hourly_hide_details">Ocultar viento y humedad</string>
     <string name="hourly_forecast_title">Pronóstico por horas</string>
     <string name="humidity">Humedad</string>
     <string name="humidity_level">Nivel de humedad</string>

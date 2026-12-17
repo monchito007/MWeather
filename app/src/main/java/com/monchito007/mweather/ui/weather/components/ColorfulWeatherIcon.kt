@@ -420,19 +420,19 @@ private fun DrawScope.drawThunderstorm(w: Float, h: Float, isHappyMode: Boolean 
 }
 
 private fun DrawScope.drawSnow(w: Float, h: Float, isHappyMode: Boolean = false) {
-    // Soft Blue-White Cloud
+    // Soft Blue-White Cloud, dark enough to stand out on the light cards too
     val cloudBrush = Brush.verticalGradient(
-        colors = listOf(Color(0xFFFFFFFF), Color(0xFFE0F7FA), Color(0xFF78909C))
+        colors = listOf(Color(0xFFE3EDF3), Color(0xFFB7CBD8), Color(0xFF78909C))
     )
     drawMainCloudWithFace(
         w, h, cloudBrush, offsetY = -h * 0.06f, isHappyMode = isHappyMode,
         face = FaceStyle.KAWAII_CLOUD, eyeColor = Color(0xFF37474F), cheekColor = Color(0xFF80DEEA)
     )
 
-    // Soft Cyan/White Crystalline Snowflakes (#80DEEA, #E0F7FA)
-    drawSnowflake(Offset(w * 0.50f, h * 0.75f), w * 0.11f, Color(0xFF80DEEA))
-    drawSnowflake(Offset(w * 0.26f, h * 0.70f), w * 0.08f, Color(0xFFE0F7FA))
-    drawSnowflake(Offset(w * 0.74f, h * 0.71f), w * 0.08f, Color(0xFF80DEEA))
+    // Crystalline Snowflakes
+    drawSnowflake(Offset(w * 0.50f, h * 0.75f), w * 0.11f, Color(0xFF4FB3D9))
+    drawSnowflake(Offset(w * 0.26f, h * 0.70f), w * 0.08f, Color(0xFF80CDE8))
+    drawSnowflake(Offset(w * 0.74f, h * 0.71f), w * 0.08f, Color(0xFF4FB3D9))
 }
 
 // --- HELPER GRAPHICS DRAWING FUNCTIONS ---
