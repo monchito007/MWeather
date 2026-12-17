@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -62,11 +63,22 @@ class WeatherScreenContentTest {
                         onToggleHappyMode = { calls += "happyMode" },
                         onRequestDeviceLocation = { calls += "deviceLocation" },
                         onRefresh = { calls += "refresh" },
-                        onClearError = { calls += "clearError" }
+                        onClearError = { calls += "clearError" },
+                        onToggleRainAlerts = { calls += "rainAlerts" }
                     )
                 }
             }
         }
+    }
+
+    @Test
+    fun rainAlertsMenuItem_firesCallback() {
+        setContent(WeatherUiState(weather = sampleWeather()))
+
+        composeRule.onNodeWithContentDescription("Ajustes").performClick()
+        composeRule.onNodeWithText("Avisos de lluvia", substring = true).performScrollTo().performClick()
+
+        assertTrue("rainAlerts" in calls)
     }
 
     // ---------- states ----------

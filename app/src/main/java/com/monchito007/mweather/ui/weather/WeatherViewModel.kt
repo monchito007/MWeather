@@ -57,6 +57,7 @@ class WeatherViewModel(
                     language = prefs.language,
                     themeMode = prefs.themeMode,
                     isHappyMode = prefs.isHappyMode,
+                    rainAlertsEnabled = prefs.rainAlertsEnabled,
                     preferencesLoaded = true,
                     favorites = prefs.favorites
                 )
@@ -400,6 +401,12 @@ class WeatherViewModel(
     fun toggleHappyMode() = updateSettings { it.copy(isHappyMode = !it.isHappyMode) }
 
     fun setHappyMode(enabled: Boolean) = updateSettings { it.copy(isHappyMode = enabled) }
+
+    /** The application schedules or cancels the hourly check when the saved value changes. */
+    fun setRainAlerts(enabled: Boolean) {
+        _uiState.update { it.copy(rainAlertsEnabled = enabled) }
+        viewModelScope.launch { preferencesRepository.saveRainAlertsEnabled(enabled) }
+    }
 
     /** Updates the UI immediately and persists the display settings in the background. */
     private fun updateSettings(transform: (WeatherUiState) -> WeatherUiState) {

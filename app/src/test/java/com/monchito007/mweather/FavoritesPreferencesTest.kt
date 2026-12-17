@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.monchito007.mweather.data.preferences.DataStoreUserPreferencesRepository
+import com.monchito007.mweather.data.preferences.LastRainAlert
 import com.monchito007.mweather.data.preferences.SavedLocation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -35,6 +36,19 @@ class FavoritesPreferencesTest {
         repository.saveFavorites(favorites)
 
         assertEquals(favorites, repository.preferences.first().favorites)
+    }
+
+    @Test
+    fun rainAlertSettingsSurviveASaveAndRead() = runTest {
+        val repository = DataStoreUserPreferencesRepository(dataStore())
+        assertEquals(false, repository.preferences.first().rainAlertsEnabled)
+
+        repository.saveRainAlertsEnabled(true)
+        repository.saveLastRainAlert(LastRainAlert("41.3900,2.1700", 123L))
+
+        val saved = repository.preferences.first()
+        assertEquals(true, saved.rainAlertsEnabled)
+        assertEquals(LastRainAlert("41.3900,2.1700", 123L), saved.lastRainAlert)
     }
 
     @Test

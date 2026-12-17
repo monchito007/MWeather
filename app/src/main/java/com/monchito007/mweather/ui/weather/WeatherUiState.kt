@@ -62,6 +62,7 @@ data class WeatherUiState(
     val selectedLocation: LocationSearchResult? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val isHappyMode: Boolean = false,
+    val rainAlertsEnabled: Boolean = false,
     /** False until the saved settings have been read, to avoid flashing the default theme. */
     val preferencesLoaded: Boolean = false,
     /** Favorite cities, one page each after the main page. */

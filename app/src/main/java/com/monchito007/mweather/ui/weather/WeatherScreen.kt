@@ -3,6 +3,8 @@ package com.monchito007.mweather.ui.weather
 import com.monchito007.mweather.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
+import android.os.Build
+import androidx.core.app.NotificationManagerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -115,6 +117,28 @@ fun WeatherScreen(
         }
     }
 
+    fun onNotificationsAnswer(allowed: Boolean) {
+        if (allowed) {
+            viewModel.setRainAlerts(true)
+        } else {
+            Toast.makeText(context, resources.getString(R.string.notifications_denied), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    val notificationsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted -> onNotificationsAnswer(isGranted) }
+
+    val toggleRainAlerts = {
+        val canNotify = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        when {
+            uiState.rainAlertsEnabled -> viewModel.setRainAlerts(false)
+            !canNotify && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else -> onNotificationsAnswer(canNotify)
+        }
+    }
+
     // LaunchedEffect re-runs after a configuration change (e.g. rotation); the ViewModel
     // guard makes sure the initial location fetch / permission prompt happens only once.
     LaunchedEffect(Unit) {
@@ -138,6 +162,7 @@ fun WeatherScreen(
         onToggleFavorite = viewModel::toggleFavorite,
         onFavoritePageShown = viewModel::onFavoritePageShown,
         onRefreshFavorite = viewModel::refreshFavorite,
+        onToggleRainAlerts = toggleRainAlerts,
         modifier = modifier
     )
 }
@@ -159,7 +184,8 @@ fun WeatherScreenContent(
     modifier: Modifier = Modifier,
     onToggleFavorite: (SavedLocation) -> Unit = {},
     onFavoritePageShown: (Int) -> Unit = {},
-    onRefreshFavorite: (Int) -> Unit = {}
+    onRefreshFavorite: (Int) -> Unit = {},
+    onToggleRainAlerts: () -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     // Page 0 is the main city (device location or last search), then one page per favorite.
@@ -243,6 +269,8 @@ fun WeatherScreenContent(
                             onSelectLanguage = onSelectLanguage,
                             onSelectThemeMode = onSelectThemeMode,
                             onToggleHappyMode = onToggleHappyMode,
+                            rainAlertsEnabled = uiState.rainAlertsEnabled,
+                            onToggleRainAlerts = onToggleRainAlerts,
                             modifier = Modifier.padding(start = 4.dp)
                         )
                     }

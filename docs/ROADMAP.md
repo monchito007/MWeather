@@ -8,7 +8,7 @@ Propuestas de mejora pendientes. Última revisión: 24/11/2026.
 - [x] **Caché offline**: guardar el último pronóstico y mostrarlo sin conexión, con un indicador de "actualizado hace X min". Guardado como JSON en `files/last_forecast.json`.
 - [x] **Widget** para la pantalla de inicio (Jetpack Glance). Usa la caché, así que funciona sin conexión.
 - [x] **Calidad del aire y polen** con la [API de Air Quality de Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) (gratuita). Índice europeo, PM2.5, PM10, NO₂ y O₃; el polen solo aparece en Europa y en temporada.
-- [ ] **Alertas de lluvia** mediante notificaciones (WorkManager).
+- [x] **Alertas de lluvia** mediante notificaciones (WorkManager). Se activan en Ajustes; cada hora se mira la última ciudad principal mostrada y se avisa si se espera lluvia en las próximas 3 h, como mucho una vez cada 6 h por ciudad. No usa la ubicación en segundo plano.
 - [ ] **Diseño para tablet y plegables**. Requiere volver a añadir Material3 Adaptive (se eliminó por no usarse).
 - [x] **Flecha de dirección del viento en todas las indicaciones de viento**: en la tarjeta principal, en cada hora (`wind_direction_10m` por hora) y en la tarjeta "Viento". Componente compartido `WindArrow`/`WindCompass`. El pronóstico diario no muestra viento, así que ahí no hace falta; si algún día se añade, usar `wind_direction_10m_dominant`.
 

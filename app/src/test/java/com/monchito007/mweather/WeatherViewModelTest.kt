@@ -1,5 +1,6 @@
 package com.monchito007.mweather
 
+import com.monchito007.mweather.data.preferences.LastRainAlert
 import com.monchito007.mweather.data.preferences.SavedLocation
 import com.monchito007.mweather.data.preferences.UserPreferences
 import com.monchito007.mweather.data.preferences.UserPreferencesRepository
@@ -66,6 +67,20 @@ class WeatherViewModelTest {
             preferencesRepository = fakePreferences,
             locationProvider = provider
         )
+
+    @Test
+    fun rainAlertsSettingIsRestoredAndSaved() = runTest {
+        fakePreferences.saveRainAlertsEnabled(true)
+        val viewModel = bareViewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.rainAlertsEnabled)
+
+        viewModel.setRainAlerts(false)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.rainAlertsEnabled)
+        assertFalse(fakePreferences.state.value.rainAlertsEnabled)
+    }
 
     @Test
     fun testViewModelDoesNotLoadOnConstruction() = runTest {
@@ -636,6 +651,9 @@ class FakeWeatherRepository : WeatherRepository {
     var lastSaveToCache: Boolean? = null
         private set
 
+    /** Applied to every downloaded forecast, e.g. to make it rain. */
+    var transform: (Weather) -> Weather = { it }
+
     /** What [getCachedWeather] returns: the forecast "saved on disk" by a previous run. */
     var cachedWeather: Weather? = null
 
@@ -723,7 +741,7 @@ class FakeWeatherRepository : WeatherRepository {
             return Result.failure(Exception("Network Error"))
         }
         val name = if (locationName.isNotBlank()) locationName else "Custom Location"
-        return Result.success(sampleWeather.copy(locationName = name, latitude = latitude, longitude = longitude))
+        return Result.success(transform(weatherAt(latitude, longitude, name)))
     }
 
     override suspend fun getDefaultWeather(): Result<Weather> {
@@ -757,5 +775,13 @@ class FakeUserPreferencesRepository : UserPreferencesRepository {
 
     override suspend fun saveFavorites(favorites: List<SavedLocation>) {
         state.update { it.copy(favorites = favorites) }
+    }
+
+    override suspend fun saveRainAlertsEnabled(enabled: Boolean) {
+        state.update { it.copy(rainAlertsEnabled = enabled) }
+    }
+
+    override suspend fun saveLastRainAlert(alert: LastRainAlert) {
+        state.update { it.copy(lastRainAlert = alert) }
     }
 }

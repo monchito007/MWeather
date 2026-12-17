@@ -40,6 +40,17 @@ fun ProvideAppLanguage(language: AppLanguage, content: @Composable () -> Unit) {
 }
 
 /**
+ * Context in the in-app [language] for what is drawn outside the app's screens (widget and
+ * notifications), which doesn't follow that setting on its own.
+ */
+fun Context.localized(language: AppLanguage): Context {
+    val configuration = Configuration(resources.configuration).apply {
+        setLocale(Locale.forLanguageTag(language.code))
+    }
+    return createConfigurationContext(configuration)
+}
+
+/**
  * Wraps (rather than replaces) the Activity context, so code that walks the ContextWrapper
  * chain to find the Activity keeps working; only the resources are localized.
  */
