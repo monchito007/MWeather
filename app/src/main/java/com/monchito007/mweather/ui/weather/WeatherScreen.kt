@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.monchito007.mweather.data.preferences.SavedLocation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -62,7 +63,10 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.monchito007.mweather.domain.model.CurrentWeather
 import com.monchito007.mweather.domain.model.DailyForecast
 import com.monchito007.mweather.domain.model.HourlyForecast
@@ -160,6 +164,7 @@ fun WeatherScreen(
         onRefresh = viewModel::refreshWeather,
         onClearError = viewModel::clearError,
         onToggleFavorite = viewModel::toggleFavorite,
+        onMainPageShown = viewModel::onMainPageShown,
         onFavoritePageShown = viewModel::onFavoritePageShown,
         onRefreshFavorite = viewModel::refreshFavorite,
         onToggleRainAlerts = toggleRainAlerts,
@@ -183,6 +188,7 @@ fun WeatherScreenContent(
     onClearError: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleFavorite: (SavedLocation) -> Unit = {},
+    onMainPageShown: () -> Unit = {},
     onFavoritePageShown: (Int) -> Unit = {},
     onRefreshFavorite: (Int) -> Unit = {},
     onToggleRainAlerts: () -> Unit = {}
@@ -192,8 +198,17 @@ fun WeatherScreenContent(
     val pagerState = rememberPagerState { 1 + uiState.favorites.size }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(pagerState.settledPage, uiState.favorites.size) {
-        if (pagerState.settledPage > 0) onFavoritePageShown(pagerState.settledPage - 1)
+    // Reports the visible page when it changes, on every return to the app and, while it stays
+    // open, every few minutes; the ViewModel decides whether its weather is old enough to reload.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(pagerState.settledPage, uiState.favorites.size, lifecycleOwner) {
+        val page = pagerState.settledPage
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                if (page > 0) onFavoritePageShown(page - 1) else onMainPageShown()
+                delay(AGE_CHECK_INTERVAL_MILLIS)
+            }
+        }
     }
 
     // Resolved here (composable scope) because stringResource can't be called inside the effect.
@@ -350,6 +365,9 @@ fun WeatherScreenContent(
         }
     }
 }
+
+/** How often the age of the weather on screen is checked while the app stays open. */
+private const val AGE_CHECK_INTERVAL_MILLIS = 5 * 60 * 1000L
 
 /** Test tag of the vertical list of one city's weather (the pager scrolls horizontally). */
 const val WEATHER_DETAILS_TAG = "weather_details"

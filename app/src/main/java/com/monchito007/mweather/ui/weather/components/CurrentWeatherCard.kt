@@ -45,7 +45,9 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -353,13 +355,7 @@ fun CurrentWeatherCardPreview() {
  */
 @Composable
 private fun LocalTimeAndSunRow(timezone: String, daily: List<DailyForecast>) {
-    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            nowMillis = System.currentTimeMillis()
-            delay(60_000L - nowMillis % 60_000L)
-        }
-    }
+    val nowMillis = currentMinuteMillis()
     val nowLocal = WeatherUtils.localDateTime(nowMillis, timezone)
     val sunEvent = WeatherUtils.nextSunEvent(nowLocal, daily)
     val color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
@@ -401,13 +397,25 @@ private fun LocalTimeAndSunRow(timezone: String, daily: List<DailyForecast>) {
     }
 }
 
+/** The current time, updated on every return to the app and at the start of every minute. */
+@Composable
+private fun currentMinuteMillis(): Long {
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                nowMillis = System.currentTimeMillis()
+                delay(60_000L - nowMillis % 60_000L)
+            }
+        }
+    }
+    return nowMillis
+}
+
 @Composable
 private fun UpdatedAgoText(fetchedAtMillis: Long) {
-    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LifecycleResumeEffect(fetchedAtMillis) {
-        nowMillis = System.currentTimeMillis()
-        onPauseOrDispose { }
-    }
+    val nowMillis = currentMinuteMillis()
     val (textRes, amount) = WeatherUtils.updatedAgo(fetchedAtMillis, nowMillis)
     Text(
         text = stringResource(textRes, amount),
