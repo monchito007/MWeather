@@ -24,11 +24,15 @@ import java.util.Locale
 import kotlin.coroutines.resume
 
 class DeviceLocationProviderImpl(
-    private val context: Context
+    private val context: Context,
+    private val locationTimeoutMs: Long = LOCATION_TIMEOUT_MS,
+    private val createClient: (Context) -> FusedLocationProviderClient = {
+        LocationServices.getFusedLocationProviderClient(it)
+    }
 ) : DeviceLocationProvider {
 
     private val fusedLocationClient: FusedLocationProviderClient by lazy {
-        LocationServices.getFusedLocationProviderClient(context)
+        createClient(context)
     }
 
     override fun hasLocationPermission(): Boolean {
@@ -46,7 +50,10 @@ class DeviceLocationProviderImpl(
     override suspend fun getCurrentLocation(): DeviceLocation? {
         if (!hasLocationPermission()) return null
 
-        val location = lastKnownLocation() ?: freshLocation() ?: return null
+        // Without signal Play Services can take around 30 s to give up: don't keep the user waiting.
+        val location = withTimeoutOrNull(locationTimeoutMs) {
+            lastKnownLocation() ?: freshLocation()
+        } ?: return null
         return DeviceLocation(
             latitude = location.latitude,
             longitude = location.longitude,
@@ -112,6 +119,7 @@ class DeviceLocationProviderImpl(
     }
 
     private companion object {
+        const val LOCATION_TIMEOUT_MS = 8_000L
         const val GEOCODER_TIMEOUT_MS = 5_000L
     }
 }
