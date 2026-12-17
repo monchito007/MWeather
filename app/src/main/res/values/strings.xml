@@ -113,6 +113,14 @@
     <string name="wind">Wind</string>
     <string name="widget_description">Current weather and the next 5 days</string>
     <string name="widget_no_data">Open MWeather to load the weather</string>
+    <string name="alerts">Alerts</string>
+    <string name="rain_alerts">🌧️  Rain alerts</string>
+    <string name="notifications_denied">Turn on notifications for MWeather in the system settings.</string>
+    <string name="rain_alerts_channel">Rain alerts</string>
+    <string name="rain_alerts_description">Warns you when rain is expected in the next few hours</string>
+    <string name="rain_alert_title">Rain in %1$s</string>
+    <string name="rain_alert_title_unknown_place">Rain expected near you</string>
+    <string name="rain_alert_text">Around %1$s · %2$d%% chance · %3$s mm</string>
     <string name="wind_direction">%1$s %2$d°</string>
     <string name="wind_from">Wind from the %1$s</string>
     <string name="wind_speed">Wind speed</string>

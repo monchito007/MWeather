@@ -1,7 +1,6 @@
 package com.monchito007.mweather.ui.widget
 
 import android.content.Context
-import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,11 +37,10 @@ import com.monchito007.mweather.MWeatherApplication
 import com.monchito007.mweather.MainActivity
 import com.monchito007.mweather.R
 import com.monchito007.mweather.domain.model.Weather
-import com.monchito007.mweather.ui.weather.AppLanguage
+import com.monchito007.mweather.ui.weather.localized
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import java.util.Locale
 
 /**
  * Home-screen widget with the current weather, plus the next 5 days when it's wide enough.
@@ -127,14 +125,6 @@ class WeatherWidget : GlanceAppWidget() {
             }
         }
     }
-}
-
-/** Widgets don't follow the app's in-app language on their own: build a context for it. */
-private fun Context.localized(language: AppLanguage): Context {
-    val configuration = Configuration(resources.configuration).apply {
-        setLocale(Locale.forLanguageTag(language.code))
-    }
-    return createConfigurationContext(configuration)
 }
 
 @Composable

@@ -111,6 +111,14 @@
     <string name="wind">Viento</string>
     <string name="widget_description">El tiempo actual y los próximos 5 días</string>
     <string name="widget_no_data">Abre MWeather para cargar el tiempo</string>
+    <string name="alerts">Avisos</string>
+    <string name="rain_alerts">🌧️  Avisos de lluvia</string>
+    <string name="notifications_denied">Activa las notificaciones de MWeather en los ajustes del sistema.</string>
+    <string name="rain_alerts_channel">Avisos de lluvia</string>
+    <string name="rain_alerts_description">Avisa cuando se espera lluvia en las próximas horas</string>
+    <string name="rain_alert_title">Lluvia en %1$s</string>
+    <string name="rain_alert_title_unknown_place">Se espera lluvia cerca de ti</string>
+    <string name="rain_alert_text">Hacia las %1$s · %2$d%% de probabilidad · %3$s mm</string>
     <string name="wind_direction">%1$s %2$d°</string>
     <string name="wind_from">Viento del %1$s</string>
     <string name="wind_speed">Viento</string>

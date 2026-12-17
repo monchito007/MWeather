@@ -33,6 +33,8 @@ fun SettingsMenuButton(
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onToggleHappyMode: () -> Unit = {},
+    rainAlertsEnabled: Boolean = false,
+    onToggleRainAlerts: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -65,6 +67,11 @@ fun SettingsMenuButton(
             onToggleHappyMode = {
                 onToggleHappyMode()
                 expanded = false
+            },
+            rainAlertsEnabled = rainAlertsEnabled,
+            onToggleRainAlerts = {
+                onToggleRainAlerts()
+                expanded = false
             }
         )
     }
@@ -80,6 +87,8 @@ fun SettingsDropdownMenu(
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onToggleHappyMode: () -> Unit = {},
+    rainAlertsEnabled: Boolean = false,
+    onToggleRainAlerts: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     DropdownMenu(
@@ -209,6 +218,33 @@ fun SettingsDropdownMenu(
             },
             onClick = { onToggleHappyMode() },
             trailingIcon = if (isHappyMode) {
+                {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            } else null
+        )
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+        // --- Sección de Avisos / Alerts Section ---
+        Text(
+            text = stringResource(R.string.alerts),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        )
+
+        DropdownMenuItem(
+            text = {
+                Text(text = stringResource(R.string.rain_alerts))
+            },
+            onClick = { onToggleRainAlerts() },
+            trailingIcon = if (rainAlertsEnabled) {
                 {
                     Icon(
                         imageVector = Icons.Rounded.Check,

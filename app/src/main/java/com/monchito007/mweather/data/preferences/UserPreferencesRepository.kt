@@ -27,6 +27,13 @@ data class SavedLocation(
     }
 }
 
+/** The last rain alert shown, so the same rain isn't announced every hour. */
+data class LastRainAlert(
+    /** [SavedLocation.key] of the city it was about. */
+    val placeKey: String,
+    val atMillis: Long
+)
+
 data class UserPreferences(
     val unit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val language: AppLanguage = AppLanguage.SPANISH,
@@ -35,7 +42,9 @@ data class UserPreferences(
     /** Null means "use the device location". */
     val lastLocation: SavedLocation? = null,
     /** Favorite cities, in the order they were added (one page each). */
-    val favorites: List<SavedLocation> = emptyList()
+    val favorites: List<SavedLocation> = emptyList(),
+    val rainAlertsEnabled: Boolean = false,
+    val lastRainAlert: LastRainAlert? = null
 )
 
 interface UserPreferencesRepository {
@@ -52,4 +61,8 @@ interface UserPreferencesRepository {
     suspend fun saveLastLocation(location: SavedLocation?)
 
     suspend fun saveFavorites(favorites: List<SavedLocation>)
+
+    suspend fun saveRainAlertsEnabled(enabled: Boolean)
+
+    suspend fun saveLastRainAlert(alert: LastRainAlert)
 }

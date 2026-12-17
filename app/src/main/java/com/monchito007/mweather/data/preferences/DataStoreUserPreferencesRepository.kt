@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.monchito007.mweather.ui.weather.AppLanguage
@@ -83,6 +84,17 @@ class DataStoreUserPreferencesRepository(
         dataStore.edit { prefs -> prefs[Keys.FAVORITES] = json }
     }
 
+    override suspend fun saveRainAlertsEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.RAIN_ALERTS] = enabled }
+    }
+
+    override suspend fun saveLastRainAlert(alert: LastRainAlert) {
+        dataStore.edit { prefs ->
+            prefs[Keys.LAST_RAIN_ALERT_PLACE] = alert.placeKey
+            prefs[Keys.LAST_RAIN_ALERT_TIME] = alert.atMillis
+        }
+    }
+
     /** Unreadable favorites (e.g. from a future version) are dropped rather than crashing the app. */
     private fun parseFavorites(json: String?): List<SavedLocation> {
         if (json == null) return emptyList()
@@ -99,6 +111,8 @@ class DataStoreUserPreferencesRepository(
         val defaults = UserPreferences()
         val latitude = this[Keys.LAST_LATITUDE]
         val longitude = this[Keys.LAST_LONGITUDE]
+        val lastAlertPlace = this[Keys.LAST_RAIN_ALERT_PLACE]
+        val lastAlertTime = this[Keys.LAST_RAIN_ALERT_TIME]
         return UserPreferences(
             unit = enumOrDefault(this[Keys.UNIT], defaults.unit),
             language = enumOrDefault(this[Keys.LANGUAGE], defaults.language),
@@ -109,7 +123,13 @@ class DataStoreUserPreferencesRepository(
             } else {
                 null
             },
-            favorites = parseFavorites(this[Keys.FAVORITES])
+            favorites = parseFavorites(this[Keys.FAVORITES]),
+            rainAlertsEnabled = this[Keys.RAIN_ALERTS] ?: defaults.rainAlertsEnabled,
+            lastRainAlert = if (lastAlertPlace != null && lastAlertTime != null) {
+                LastRainAlert(lastAlertPlace, lastAlertTime)
+            } else {
+                null
+            }
         )
     }
 
@@ -126,6 +146,9 @@ class DataStoreUserPreferencesRepository(
         val LAST_LONGITUDE = doublePreferencesKey("last_location_longitude")
         val LAST_NAME = stringPreferencesKey("last_location_name")
         val FAVORITES = stringPreferencesKey("favorite_cities")
+        val RAIN_ALERTS = booleanPreferencesKey("rain_alerts")
+        val LAST_RAIN_ALERT_PLACE = stringPreferencesKey("last_rain_alert_place")
+        val LAST_RAIN_ALERT_TIME = longPreferencesKey("last_rain_alert_time")
     }
 
     companion object {
