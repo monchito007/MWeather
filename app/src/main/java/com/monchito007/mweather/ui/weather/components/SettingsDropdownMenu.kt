@@ -24,6 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.monchito007.mweather.ui.weather.AppLanguage
 import com.monchito007.mweather.ui.weather.ThemeMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 
 @Composable
 fun SettingsMenuButton(
@@ -35,18 +39,23 @@ fun SettingsMenuButton(
     onToggleHappyMode: () -> Unit = {},
     rainAlertsEnabled: Boolean = false,
     onToggleRainAlerts: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    buttonColor: Color = Color.Transparent,
+    iconColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     var expanded by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
         IconButton(
-            onClick = { expanded = true }
+            onClick = { expanded = true },
+            modifier = Modifier
+                .size(48.dp)
+                .background(buttonColor, CircleShape)
         ) {
             Icon(
                 imageVector = Icons.Rounded.Settings,
                 contentDescription = stringResource(R.string.cd_settings),
-                tint = MaterialTheme.colorScheme.onSurface
+                tint = iconColor
             )
         }
 

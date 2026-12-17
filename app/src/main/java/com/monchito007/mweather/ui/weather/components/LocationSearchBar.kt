@@ -29,9 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.monchito007.mweather.domain.model.LocationSearchResult
 import com.monchito007.mweather.ui.theme.MWeatherTheme
+import androidx.compose.foundation.layout.WindowInsets
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,7 +46,22 @@ fun LocationSearchBar(
     isSearching: Boolean,
     onSelectLocation: (LocationSearchResult) -> Unit,
     modifier: Modifier = Modifier,
+    /** Colours while collapsed on the sky; expanded, it is a normal opaque panel. */
+    restingColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    restingContentColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
+    val inputColors = if (isActive) SearchBarDefaults.inputFieldColors() else SearchBarDefaults.inputFieldColors(
+        focusedContainerColor = Color.Transparent, // the bar itself paints the background
+        unfocusedContainerColor = Color.Transparent,
+        focusedTextColor = restingContentColor,
+        unfocusedTextColor = restingContentColor,
+        focusedPlaceholderColor = restingContentColor,
+        unfocusedPlaceholderColor = restingContentColor,
+        focusedLeadingIconColor = restingContentColor,
+        unfocusedLeadingIconColor = restingContentColor,
+        focusedTrailingIconColor = restingContentColor,
+        unfocusedTrailingIconColor = restingContentColor
+    )
     SearchBar(
         inputField = {
             SearchBarDefaults.InputField(
@@ -53,8 +70,9 @@ fun LocationSearchBar(
                 onSearch = { },
                 expanded = isActive,
                 onExpandedChange = onActiveChanged,
+                colors = inputColors,
                 placeholder = {
-                    Text(text = stringResource(R.string.search_hint))
+                    Text(text = stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 leadingIcon = {
                     if (isActive) {
@@ -91,6 +109,8 @@ fun LocationSearchBar(
         },
         expanded = isActive,
         onExpandedChange = onActiveChanged,
+        colors = if (isActive) SearchBarDefaults.colors() else SearchBarDefaults.colors(containerColor = restingColor),
+        windowInsets = WindowInsets(0), // the screen already leaves room for the status bar
         modifier = modifier.fillMaxWidth()
     ) {
         if (searchResults.isEmpty() && query.trim().length >= 2 && !isSearching) {

@@ -73,12 +73,20 @@ import com.monchito007.mweather.domain.model.HourlyForecast
 import com.monchito007.mweather.domain.model.Weather
 import com.monchito007.mweather.ui.theme.MWeatherTheme
 import com.monchito007.mweather.ui.weather.components.AirQualitySection
-import com.monchito007.mweather.ui.weather.components.CurrentWeatherCard
 import com.monchito007.mweather.ui.weather.components.DailyForecastSection
 import com.monchito007.mweather.ui.weather.components.ExtraMetricsSection
 import com.monchito007.mweather.ui.weather.components.HourlyForecastSection
 import com.monchito007.mweather.ui.weather.components.LocationSearchBar
 import com.monchito007.mweather.ui.weather.components.SettingsMenuButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import com.monchito007.mweather.ui.weather.components.CurrentWeatherHeader
+import com.monchito007.mweather.ui.weather.sky.SkyTheme
+import com.monchito007.mweather.ui.weather.sky.SystemBarsForSky
+import com.monchito007.mweather.ui.weather.sky.isAppInDarkTheme
+import com.monchito007.mweather.ui.weather.sky.skyBackground
+import com.monchito007.mweather.ui.weather.sky.skyPalette
+import com.monchito007.mweather.ui.weather.sky.skyScene
 
 @Composable
 fun WeatherScreen(
@@ -211,6 +219,18 @@ fun WeatherScreenContent(
         }
     }
 
+    // The sky of the page on screen; null (plain theme background) while it has no weather.
+    val nowMillis = currentMinuteMillis()
+    val darkTheme = isAppInDarkTheme()
+    val pageWeather = when (val page = pagerState.currentPage) {
+        0 -> uiState.weather.takeUnless { uiState.isLoading }
+        else -> uiState.favorites.getOrNull(page - 1)?.let { uiState.favoriteWeather[it.key] }
+    }
+    val sky = pageWeather?.let { skyPalette(it.skyScene(it.localTime(nowMillis)), darkTheme) }
+    val toolbarColor = sky?.card ?: MaterialTheme.colorScheme.surfaceContainerHigh
+    val toolbarContentColor = sky?.content ?: MaterialTheme.colorScheme.onSurface
+    SystemBarsForSky(lightBackground = sky?.isLight ?: !darkTheme)
+
     // Resolved here (composable scope) because stringResource can't be called inside the effect.
     val errorMessage = uiState.errorMessageRes?.let { stringResource(it) }
     val retryLabel = stringResource(R.string.retry)
@@ -231,12 +251,15 @@ fun WeatherScreenContent(
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        modifier = modifier.fillMaxSize()
+        containerColor = Color.Transparent,
+        modifier = modifier
+            .fillMaxSize()
+            .skyBackground(sky)
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding()) // the list reaches the bottom edge
         ) {
             Column(
                 modifier = Modifier.fillMaxSize()
@@ -246,6 +269,7 @@ fun WeatherScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     LocationSearchBar(
@@ -259,6 +283,8 @@ fun WeatherScreenContent(
                             onSelectLocation(location)
                             scope.launch { pagerState.animateScrollToPage(0) }
                         },
+                        restingColor = toolbarColor,
+                        restingContentColor = toolbarContentColor,
                         modifier = Modifier.weight(1f)
                     )
 
@@ -268,12 +294,15 @@ fun WeatherScreenContent(
                                 onRequestDeviceLocation()
                                 scope.launch { pagerState.animateScrollToPage(0) }
                             },
-                            modifier = Modifier.padding(start = 4.dp)
+                            modifier = Modifier
+                                .padding(top = SearchBarTopGap)
+                                .size(48.dp)
+                                .background(toolbarColor, CircleShape)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.MyLocation,
                                 contentDescription = stringResource(R.string.cd_my_location),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = toolbarContentColor
                             )
                         }
 
@@ -286,13 +315,19 @@ fun WeatherScreenContent(
                             onToggleHappyMode = onToggleHappyMode,
                             rainAlertsEnabled = uiState.rainAlertsEnabled,
                             onToggleRainAlerts = onToggleRainAlerts,
-                            modifier = Modifier.padding(start = 4.dp)
+                            buttonColor = toolbarColor,
+                            iconColor = toolbarContentColor,
+                            modifier = Modifier.padding(top = SearchBarTopGap)
                         )
                     }
                 }
 
                 if (uiState.favorites.isNotEmpty()) {
-                    PageIndicator(pageCount = pagerState.pageCount, currentPage = pagerState.currentPage)
+                    PageIndicator(
+                        pageCount = pagerState.pageCount,
+                        currentPage = pagerState.currentPage,
+                        color = toolbarContentColor
+                    )
                 }
 
                 HorizontalPager(
@@ -320,7 +355,9 @@ fun WeatherScreenContent(
                                         isFavorite = mainCity?.let { uiState.isFavorite(it) },
                                         onToggleFavorite = { mainCity?.let(onToggleFavorite) },
                                         onToggleUnit = onToggleUnit,
-                                        onRefresh = onRefresh
+                                        onRefresh = onRefresh,
+                                        nowMillis = nowMillis,
+                                        bottomPadding = innerPadding.calculateBottomPadding()
                                     )
                                 }
                                 else -> ErrorState(
@@ -349,7 +386,9 @@ fun WeatherScreenContent(
                                         isFavorite = true,
                                         onToggleFavorite = { onToggleFavorite(city) },
                                         onToggleUnit = onToggleUnit,
-                                        onRefresh = { onRefreshFavorite(index) }
+                                        onRefresh = { onRefreshFavorite(index) },
+                                        nowMillis = nowMillis,
+                                        bottomPadding = innerPadding.calculateBottomPadding()
                                     )
                                     city.key in uiState.failedFavorites -> ErrorState(
                                         message = stringResource(R.string.error_load_weather),
@@ -366,13 +405,19 @@ fun WeatherScreenContent(
     }
 }
 
+/** Space Material leaves inside the search bar above its field; lines the buttons up with it. */
+private val SearchBarTopGap = 8.dp
+
 /** How often the age of the weather on screen is checked while the app stays open. */
 private const val AGE_CHECK_INTERVAL_MILLIS = 5 * 60 * 1000L
 
 /** Test tag of the vertical list of one city's weather (the pager scrolls horizontally). */
 const val WEATHER_DETAILS_TAG = "weather_details"
 
-/** Everything shown for one city: main card, hourly, 7 days, air quality and detailed metrics. */
+/** The current time where this weather is, e.g. "2026-11-24T16:05". */
+private fun Weather.localTime(nowMillis: Long): String = WeatherUtils.localDateTime(nowMillis, timezone)
+
+/** Everything shown for one city: current weather on its sky, hourly, 7 days, air quality and detailed metrics. */
 @Composable
 private fun WeatherDetails(
     weather: Weather,
@@ -382,87 +427,99 @@ private fun WeatherDetails(
     isFavorite: Boolean?,
     onToggleFavorite: () -> Unit,
     onToggleUnit: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    nowMillis: Long,
+    bottomPadding: Dp
 ) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag(WEATHER_DETAILS_TAG),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 8.dp,
-            bottom = 24.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // Error Banner if present alongside cached data
-        if (errorMessage != null) {
-            item {
-                ErrorCard(
-                    errorMessage = errorMessage,
-                    onRetry = onRefresh,
-                )
+    val nowLocal = weather.localTime(nowMillis)
+    val scene = weather.skyScene(nowLocal)
+    val palette = skyPalette(scene, isAppInDarkTheme())
+
+    SkyTheme(palette) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag(WEATHER_DETAILS_TAG),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = 24.dp + bottomPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Error Banner if present alongside cached data
+            if (errorMessage != null) {
+                item {
+                    ErrorCard(
+                        errorMessage = errorMessage,
+                        onRetry = onRefresh,
+                    )
+                }
             }
-        }
 
-        // Current Weather Card
-        item {
-            CurrentWeatherCard(
-                locationName = locationName,
-                currentWeather = weather.current,
-                unit = uiState.unit,
-                onToggleUnit = onToggleUnit,
-                maxTemp = weather.daily.firstOrNull()?.maxTemp,
-                minTemp = weather.daily.firstOrNull()?.minTemp,
-                precipitationProbability = weather.daily.firstOrNull()?.precipitationProbabilityMax,
-                isHappyMode = uiState.isHappyMode,
-                fetchedAtMillis = weather.fetchedAtMillis,
-                timezone = weather.timezone,
-                daily = weather.daily,
-                isFavorite = isFavorite,
-                onToggleFavorite = onToggleFavorite
-            )
-        }
-
-        // Hourly Forecast Section
-        if (weather.hourly.isNotEmpty()) {
+            // Current weather, on the sky
             item {
-                HourlyForecastSection(
-                    hourlyForecast = weather.hourly,
+                CurrentWeatherHeader(
+                    locationName = locationName,
+                    currentWeather = weather.current,
                     unit = uiState.unit,
-                    isHappyMode = uiState.isHappyMode
+                    onToggleUnit = onToggleUnit,
+                    maxTemp = weather.daily.firstOrNull()?.maxTemp,
+                    minTemp = weather.daily.firstOrNull()?.minTemp,
+                    scene = scene,
+                    palette = palette,
+                    precipitationProbability = weather.daily.firstOrNull()?.precipitationProbabilityMax,
+                    isHappyMode = uiState.isHappyMode,
+                    fetchedAtMillis = weather.fetchedAtMillis,
+                    timezone = weather.timezone,
+                    daily = weather.daily,
+                    isFavorite = isFavorite,
+                    onToggleFavorite = onToggleFavorite
                 )
             }
-        }
 
-        // 7-Day Forecast Section
-        if (weather.daily.isNotEmpty()) {
+            // Hourly Forecast Section
+            if (weather.hourly.isNotEmpty()) {
+                item {
+                    HourlyForecastSection(
+                        hourlyForecast = weather.hourly,
+                        nowLocal = nowLocal,
+                        placeKey = "${weather.latitude},${weather.longitude}",
+                        unit = uiState.unit,
+                        isHappyMode = uiState.isHappyMode
+                    )
+                }
+            }
+
+            // 7-Day Forecast Section
+            if (weather.daily.isNotEmpty()) {
+                item {
+                    DailyForecastSection(
+                        dailyForecast = weather.daily,
+                        unit = uiState.unit,
+                        isHappyMode = uiState.isHappyMode
+                    )
+                }
+            }
+
+            // Air Quality Section (hidden if it couldn't be downloaded)
+            weather.airQuality?.let { airQuality ->
+                item {
+                    AirQualitySection(airQuality = airQuality)
+                }
+            }
+
+            // Extra Metrics Section
             item {
-                DailyForecastSection(
-                    dailyForecast = weather.daily,
+                ExtraMetricsSection(
+                    currentWeather = weather.current,
+                    precipitationProbability = weather.daily.firstOrNull()?.precipitationProbabilityMax,
+                    today = weather.daily.getOrNull(0),
+                    tomorrow = weather.daily.getOrNull(1),
                     unit = uiState.unit,
-                    isHappyMode = uiState.isHappyMode
                 )
             }
-        }
-
-        // Air Quality Section (hidden if it couldn't be downloaded)
-        weather.airQuality?.let { airQuality ->
-            item {
-                AirQualitySection(airQuality = airQuality)
-            }
-        }
-
-        // Extra Metrics Section
-        item {
-            ExtraMetricsSection(
-                currentWeather = weather.current,
-                precipitationProbability = weather.daily.firstOrNull()?.precipitationProbabilityMax,
-                today = weather.daily.getOrNull(0),
-                tomorrow = weather.daily.getOrNull(1),
-                unit = uiState.unit,
-            )
         }
     }
 }
@@ -523,7 +580,7 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
 
 /** One dot per page; the current one is wider and coloured. */
 @Composable
-private fun PageIndicator(pageCount: Int, currentPage: Int) {
+private fun PageIndicator(pageCount: Int, currentPage: Int, color: Color) {
     val description = stringResource(R.string.page_indicator, currentPage + 1, pageCount)
     Row(
         horizontalArrangement = Arrangement.Center,
@@ -541,8 +598,7 @@ private fun PageIndicator(pageCount: Int, currentPage: Int) {
                     .size(width = if (selected) 18.dp else 7.dp, height = 7.dp)
                     .clip(CircleShape)
                     .background(
-                        if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outlineVariant
+                        if (selected) color else color.copy(alpha = 0.4f)
                     )
             )
         }

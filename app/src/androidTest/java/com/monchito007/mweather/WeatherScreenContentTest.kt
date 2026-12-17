@@ -1,5 +1,8 @@
 package com.monchito007.mweather
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -48,8 +51,12 @@ class WeatherScreenContentTest {
     private var selectedTheme: ThemeMode? = null
     private var typedQuery: String? = null
 
-    private fun setContent(state: WeatherUiState) {
+    private var shownState by mutableStateOf(WeatherUiState())
+
+    private fun setContent(initialState: WeatherUiState) {
+        shownState = initialState
         composeRule.setContent {
+            val state = shownState
             MWeatherTheme {
                 ProvideAppLanguage(state.language) {
                     WeatherScreenContent(
@@ -96,12 +103,11 @@ class WeatherScreenContentTest {
 
         composeRule.onNodeWithText("Madrid").assertExists()
         composeRule.onNodeWithText("14°").assertExists()
-        composeRule.onNodeWithText("Máx: 18° / Mín: 7°").assertExists()
-        composeRule.onNodeWithText("Sensación: 12°").assertExists()
+        composeRule.onNodeWithText("Máx 18° · Mín 7° · Sensación 12°").assertExists()
         composeRule.onNodeWithText("Parcialmente nublado").assertExists()
         composeRule.onNodeWithText("Pronóstico por horas").assertExists()
-        composeRule.onNodeWithText("Próximas 6 h").assertExists()
-        composeRule.onAllNodesWithText("Jue 19").onFirst().assertExists() // 19/11/2026 is a Thursday
+        composeRule.onNodeWithText("Próximos 7 días").assertExists()
+        composeRule.onAllNodesWithText("Jue 19", substring = true).onFirst().assertExists() // 19/11/2026 is a Thursday
 
         scrollTo("Pronóstico de 7 días")
         composeRule.onNodeWithText("Hoy").assertExists()
@@ -112,11 +118,10 @@ class WeatherScreenContentTest {
     fun englishLanguage_showsEnglishTexts() {
         setContent(WeatherUiState(weather = sampleWeather(), language = AppLanguage.ENGLISH))
 
-        composeRule.onNodeWithText("High: 18° / Low: 7°").assertExists()
-        composeRule.onNodeWithText("Feels like: 12°").assertExists()
+        composeRule.onNodeWithText("High 18° · Low 7° · Feels like 12°").assertExists()
         composeRule.onNodeWithText("Partly cloudy").assertExists()
         composeRule.onNodeWithText("Hourly forecast").assertExists()
-        composeRule.onNodeWithText("Next 6 h").assertExists()
+        composeRule.onNodeWithText("Next 7 days").assertExists()
 
         scrollTo("7-Day forecast")
         composeRule.onNodeWithText("Today").assertExists()
@@ -156,7 +161,13 @@ class WeatherScreenContentTest {
         }
         setContent(WeatherUiState(weather = weather))
 
+        // Hidden until the hourly section is tapped, and hidden again with another tap
+        composeRule.onAllNodesWithContentDescription("Viento del norte").assertCountEquals(0)
+        scrollTo("Pronóstico por horas")
+        composeRule.onNodeWithText("Pronóstico por horas").performClick()
         composeRule.onAllNodesWithContentDescription("Viento del norte").onFirst().assertExists()
+        composeRule.onNodeWithText("Pronóstico por horas").performClick()
+        composeRule.onAllNodesWithContentDescription("Viento del norte").assertCountEquals(0)
     }
 
     @Test
@@ -180,6 +191,28 @@ class WeatherScreenContentTest {
         setContent(WeatherUiState(weather = sampleWeather()))
 
         composeRule.onNodeWithText("Actualizado", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun searchedCity_showsItsRegionOnAnotherLine() {
+        setContent(WeatherUiState(weather = sampleWeather().copy(locationName = "Los Ángeles, California, Estados Unidos")))
+
+        composeRule.onNodeWithText("Los Ángeles").assertExists()
+        composeRule.onNodeWithText("California, Estados Unidos").assertExists()
+    }
+
+    @Test
+    fun changingCity_startsFromItsFirstHour() {
+        fun hours(first: Int) = List(12) { i ->
+            sampleWeather().hourly.first().copy(time = "2026-11-19T${(first + i).toString().padStart(2, '0')}:00")
+        }
+        setContent(WeatherUiState(weather = sampleWeather().copy(hourly = hours(first = 9))))
+        composeRule.onNodeWithText("09:00", substring = true).assertExists()
+
+        // Another place, where it is still earlier in the day
+        shownState = WeatherUiState(weather = sampleWeather().copy(latitude = 34.05, longitude = -118.24, hourly = hours(first = 2)))
+
+        composeRule.onNodeWithText("02:00", substring = true).assertExists()
     }
 
     @Test
@@ -305,7 +338,7 @@ class WeatherScreenContentTest {
         hourly = List(6) { hour ->
             HourlyForecast(
                 time = "2026-11-19T1$hour:00",
-                temperature = 9.0 + hour,
+                temperature = 1.0 + hour, // none equal to the current temperature
                 weatherCode = 1,
                 weatherDescription = "Mainly clear",
                 precipitationProbability = 0,

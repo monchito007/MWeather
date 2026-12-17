@@ -19,7 +19,10 @@
     <string name="error_no_connection">No connection. Check your network and try again.</string>
     <string name="feels_like">Feels like</string>
     <string name="happy_mode_faces">😊  Happy mode (Faces)</string>
-    <string name="hourly_forecast_count">Next %1$d h</string>
+    <string name="next_7_days">Next 7 days</string>
+    <string name="now">Now</string>
+    <string name="hourly_show_details">Show wind and humidity</string>
+    <string name="hourly_hide_details">Hide wind and humidity</string>
     <string name="hourly_forecast_title">Hourly forecast</string>
     <string name="humidity">Humidity</string>
     <string name="humidity_level">Humidity level</string>

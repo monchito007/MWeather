@@ -29,8 +29,6 @@ import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,6 +44,7 @@ import com.monchito007.mweather.domain.model.DailyForecast
 import com.monchito007.mweather.ui.theme.MWeatherTheme
 import com.monchito007.mweather.ui.weather.TemperatureUnit
 import com.monchito007.mweather.ui.weather.WeatherUtils
+import androidx.compose.material3.Surface
 
 @Composable
 fun ExtraMetricsSection(
@@ -59,28 +58,11 @@ fun ExtraMetricsSection(
     Column(
         modifier = modifier.fillMaxWidth()
     ) {
-        // Section Header
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.GridView,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.detailed_metrics_title),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
+        SectionTitle(
+            icon = Icons.Rounded.GridView,
+            title = stringResource(R.string.detailed_metrics_title),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp)
+        )
 
         // Grid Rows
         Column(
@@ -251,12 +233,10 @@ private fun MetricCard(
     supportingLeading: (@Composable () -> Unit)? = null,
     extraText: String? = null
 ) {
-    ElevatedCard(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    // Flat: a shadow would show through the translucent card.
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
     ) {
         Column(
@@ -303,7 +283,7 @@ private fun MetricCard(
                 Text(
                     text = supportingText,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -312,7 +292,7 @@ private fun MetricCard(
                 Text(
                     text = extraText,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
