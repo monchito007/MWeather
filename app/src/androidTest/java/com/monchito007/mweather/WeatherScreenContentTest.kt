@@ -150,7 +150,7 @@ class WeatherScreenContentTest {
         composeRule.onAllNodesWithContentDescription("Viento del oeste").onFirst().assertExists()
 
         // And the compass in the "Wind" metric card
-        scrollTo("O 250°")
+        scrollTo("Del O (250°)")
         composeRule.onAllNodesWithContentDescription("Viento del oeste").onFirst().assertExists()
     }
 
@@ -206,6 +206,18 @@ class WeatherScreenContentTest {
         hourlyTab("Lluvia").performClick()
 
         composeRule.onNodeWithText("No se espera lluvia en los próximos 7 días").assertExists()
+    }
+
+    @Test
+    fun sunAndUvCards_showTodaysValues() {
+        setContent(WeatherUiState(weather = sampleWeather()))
+
+        scrollTo("Máx. de hoy: 2.0")
+        composeRule.onNodeWithText("2.4").assertExists()
+        scrollTo("Amanecer")
+        composeRule.onNodeWithText("08:05").assertExists()
+        composeRule.onNodeWithText("17:52").assertExists()
+        composeRule.onNodeWithText("9 h 47 min de luz").assertExists()
     }
 
     @Test

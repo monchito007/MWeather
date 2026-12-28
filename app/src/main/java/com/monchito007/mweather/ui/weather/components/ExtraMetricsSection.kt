@@ -3,7 +3,6 @@ package com.monchito007.mweather.ui.weather.components
 import kotlin.math.roundToInt
 import com.monchito007.mweather.ui.weather.orNoData
 import com.monchito007.mweather.R
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -24,8 +23,6 @@ import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Grain
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
@@ -44,8 +41,13 @@ import com.monchito007.mweather.domain.model.DailyForecast
 import com.monchito007.mweather.ui.theme.MWeatherTheme
 import com.monchito007.mweather.ui.weather.TemperatureUnit
 import com.monchito007.mweather.ui.weather.WeatherUtils
+import com.monchito007.mweather.ui.weather.rememberPhoneHeading
 import androidx.compose.material3.Surface
 
+/**
+ * [nowLocal] is the place's local time, for the position of the sun, and [phonePosition] where the
+ * phone is, if known, for the compass (see [rememberPhoneHeading]).
+ */
 @Composable
 fun ExtraMetricsSection(
     currentWeather: CurrentWeather,
@@ -54,6 +56,8 @@ fun ExtraMetricsSection(
     today: DailyForecast? = null,
     tomorrow: DailyForecast? = null,
     unit: TemperatureUnit = TemperatureUnit.CELSIUS,
+    nowLocal: String? = null,
+    phonePosition: Pair<Double, Double>? = null
 ) {
     Column(
         modifier = modifier.fillMaxWidth()
@@ -69,7 +73,37 @@ fun ExtraMetricsSection(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            // Row 1: Humidity and Wind Speed (same height, the wind card has an extra gusts line)
+            // Row 1: Wind and UV Index, each with its dial
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+            ) {
+                WindCard(
+                    weather = currentWeather,
+                    icon = Icons.Rounded.Air,
+                    heading = rememberPhoneHeading(phonePosition),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                UvCard(
+                    uv = currentWeather.uvIndex,
+                    maxToday = today?.uvIndexMax,
+                    icon = Icons.Rounded.WbSunny,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
+
+            // Sunrise, sunset and the sun's position (nothing during polar day or night)
+            if (today?.sunrise != null || today?.sunset != null) {
+                SunCard(today = today, tomorrow = tomorrow, nowLocal = nowLocal)
+            }
+
+            // Row 2: Humidity and Pressure
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
@@ -88,45 +122,13 @@ fun ExtraMetricsSection(
                         .fillMaxHeight()
                 )
                 MetricCard(
-                    icon = Icons.Rounded.Air,
-                    title = stringResource(R.string.wind_speed),
-                    value = currentWeather.windSpeed.orNoData { "$it km/h" },
-                    supportingText = currentWeather.windDirection?.let {
-                        val point = stringArrayResource(R.array.compass_points_short)[WeatherUtils.compassPointIndex(it)]
-                        stringResource(R.string.wind_direction, point, it)
-                    } ?: WeatherUtils.NO_DATA,
-                    supportingLeading = currentWeather.windDirection?.let { degrees ->
-                        { WindCompass(degrees) }
-                    },
-                    extraText = currentWeather.windGusts?.let { stringResource(R.string.wind_gusts, "$it") },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                )
-            }
-
-            // Row 2: Pressure and UV Index
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                MetricCard(
                     icon = Icons.Rounded.Compress,
                     title = stringResource(R.string.pressure),
                     value = currentWeather.pressure.orNoData { "${it.roundToInt()} hPa" },
                     supportingText = stringResource(R.string.atmospheric_pressure),
-                    modifier = Modifier.weight(1f)
-                )
-                MetricCard(
-                    icon = Icons.Rounded.WbSunny,
-                    title = stringResource(R.string.uv_index),
-                    value = currentWeather.uvIndex.orNoData { "$it" },
-                    // Current UV (0 at night) plus today's peak, so the card is right at any hour
-                    supportingText = currentWeather.uvIndex?.let { uv ->
-                        val level = stringResource(WeatherUtils.uvIndexDescriptionRes(uv))
-                        today?.uvIndexMax?.let { stringResource(R.string.uv_with_max, level, "$it") } ?: level
-                    } ?: WeatherUtils.NO_DATA,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                 )
             }
 
@@ -192,34 +194,25 @@ fun ExtraMetricsSection(
                         .fillMaxHeight()
                 )
             }
-
-            // Row 5: Sunrise (with hours of daylight) and Sunset (with tomorrow's change in daylight)
-            if (today?.sunrise != null || today?.sunset != null) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    MetricCard(
-                        icon = Icons.Rounded.WbTwilight,
-                        title = stringResource(R.string.sunrise),
-                        value = today.sunrise.orNoData { WeatherUtils.formatHourlyTime(it) },
-                        supportingText = WeatherUtils.daylightMinutes(today.sunrise, today.sunset)
-                            ?.let { stringResource(R.string.daylight_duration, it / 60, it % 60) }
-                            ?: WeatherUtils.NO_DATA,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MetricCard(
-                        icon = Icons.Rounded.NightsStay,
-                        title = stringResource(R.string.sunset),
-                        value = today.sunset.orNoData { WeatherUtils.formatHourlyTime(it) },
-                        supportingText = WeatherUtils.daylightChange(today, tomorrow)
-                            ?.let { stringResource(R.string.daylight_change, it) }
-                            ?: WeatherUtils.NO_DATA,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
         }
+    }
+}
+
+@Composable
+internal fun MetricTitle(icon: ImageVector, title: String, modifier: Modifier = Modifier) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null, // the title next to it says the same
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -229,9 +222,7 @@ private fun MetricCard(
     title: String,
     value: String,
     supportingText: String,
-    modifier: Modifier = Modifier,
-    supportingLeading: (@Composable () -> Unit)? = null,
-    extraText: String? = null
+    modifier: Modifier = Modifier
 ) {
     // Flat: a shadow would show through the translucent card.
     Surface(
@@ -244,24 +235,7 @@ private fun MetricCard(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            MetricTitle(icon, title)
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -275,26 +249,11 @@ private fun MetricCard(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (supportingLeading != null) {
-                    supportingLeading()
-                    Spacer(modifier = Modifier.width(6.dp))
-                }
-                Text(
-                    text = supportingText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (extraText != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = extraText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = supportingText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

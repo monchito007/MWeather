@@ -11,7 +11,7 @@ Propuestas de mejora pendientes. Última revisión: 28/12/2026.
 - [x] **Alertas de lluvia** mediante notificaciones (WorkManager). Se activan en Ajustes; cada hora se mira la última ciudad principal mostrada y se avisa si se espera lluvia en las próximas 3 h, como mucho una vez cada 6 h por ciudad. No usa la ubicación en segundo plano.
 - [x] **Cielo vivo**: el fondo y sus dibujos cambian con el tiempo y la hora (día, amanecer/atardecer y noche), con versiones más apagadas en modo oscuro. Los colores de cada cielo están en `ui/weather/sky` y una prueba comprueba que el texto se lee en todos.
 - [x] **Gráfico por horas**: curva de temperatura con barras de lluvia debajo, y botones para ver lluvia o viento. Cada hora muestra su día; al tocarla se ven debajo su temperatura, lluvia, viento y humedad.
-- [ ] **Métricas visuales**: brújula del viento, arco del sol entre amanecer y atardecer, y escala de color para el UV.
+- [x] **Métricas visuales**: brújula del viento que gira con el móvil (sensor de rotación, sin permisos; sin sensor, el norte queda arriba), recorrido del sol entre amanecer y atardecer, y escala de color para el UV.
 - [ ] **Animar el cielo vivo**: lluvia, nieve y nubes en movimiento lento, respetando el ajuste de Android que quita las animaciones.
 - [ ] **Diseño para tablet y plegables**. Requiere volver a añadir Material3 Adaptive (se eliminó por no usarse).
 - [x] **Flecha de dirección del viento en todas las indicaciones de viento**: en la tarjeta principal, en cada hora (`wind_direction_10m` por hora) y en la tarjeta "Viento". Componente compartido `WindArrow`/`WindCompass`. El pronóstico diario no muestra viento, así que ahí no hace falta; si algún día se añade, usar `wind_direction_10m_dominant`.
