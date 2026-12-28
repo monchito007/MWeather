@@ -12,8 +12,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.monchito007.mweather.R
@@ -29,13 +31,13 @@ fun PrecipitationAmount(
     rainMm: Double?,
     snowCm: Double?,
     modifier: Modifier = Modifier,
-    keepLineWhenDry: Boolean = false
+    keepLineWhenDry: Boolean = false,
+    style: TextStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+    color: Color = MaterialTheme.colorScheme.tertiary
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val snow = WeatherUtils.formatPrecipitationMm(snowCm, locale)
     val rain = WeatherUtils.formatPrecipitationMm(rainMm, locale)
-    val style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
-    val color = MaterialTheme.colorScheme.tertiary
 
     when {
         snow != null -> Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {

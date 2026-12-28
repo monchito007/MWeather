@@ -7,6 +7,7 @@ import com.monchito007.mweather.domain.model.Weather
 import com.monchito007.mweather.ui.weather.sky.SkyKind
 import com.monchito007.mweather.ui.weather.sky.SkyPhase
 import com.monchito007.mweather.ui.weather.sky.SkyScene
+import com.monchito007.mweather.ui.weather.sky.chartColors
 import com.monchito007.mweather.ui.weather.sky.skyPalette
 import com.monchito007.mweather.ui.weather.sky.skyScene
 import org.junit.Assert.assertEquals
@@ -71,6 +72,24 @@ class SkySceneTest {
                     "accent on card" to contrast(palette.accent, card)
                 ).forEach { (what, ratio) ->
                     if (ratio < 4.5f) problems += "$kind $phase dark=$dark $what: $ratio"
+                }
+            }
+        }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    /** WCAG asks for 3:1 for lines and bars. */
+    @Test
+    fun chartIsVisibleOnEverySky() {
+        val problems = mutableListOf<String>()
+        for (kind in SkyKind.entries) for (phase in SkyPhase.entries) for (dark in listOf(false, true)) {
+            val palette = skyPalette(SkyScene(kind, phase), dark)
+            val colors = chartColors(palette.content)
+            for (sky in listOf(palette.top, palette.bottom)) {
+                val card = palette.card.compositeOver(sky)
+                mapOf("temperature" to colors.temperature, "rain" to colors.rain, "wind" to colors.wind).forEach { (what, color) ->
+                    val ratio = contrast(color, card)
+                    if (ratio < 3f) problems += "$kind $phase dark=$dark $what: $ratio"
                 }
             }
         }

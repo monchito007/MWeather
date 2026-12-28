@@ -3,6 +3,9 @@ package com.monchito007.mweather
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -161,13 +164,48 @@ class WeatherScreenContentTest {
         }
         setContent(WeatherUiState(weather = weather))
 
-        // Hidden until the hourly section is tapped, and hidden again with another tap
+        // Only in the wind view of the chart
         composeRule.onAllNodesWithContentDescription("Viento del norte").assertCountEquals(0)
         scrollTo("Pronóstico por horas")
-        composeRule.onNodeWithText("Pronóstico por horas").performClick()
+        hourlyTab("Viento").performClick()
         composeRule.onAllNodesWithContentDescription("Viento del norte").onFirst().assertExists()
-        composeRule.onNodeWithText("Pronóstico por horas").performClick()
+        hourlyTab("Temperatura").performClick()
         composeRule.onAllNodesWithContentDescription("Viento del norte").assertCountEquals(0)
+    }
+
+    private fun hourlyTab(text: String) =
+        composeRule.onNode(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+
+    @Test
+    fun tappingAnHour_showsItsValuesBelowTheChart() {
+        val weather = sampleWeather().let { w ->
+            w.copy(hourly = w.hourly.mapIndexed { i, hour ->
+                if (i != 2) hour else hour.copy(
+                    weatherCode = 63, precipitationProbability = 80, precipitation = 2.4,
+                    windSpeed = 23.0, windDirection = 225, humidity = 91
+                )
+            })
+        }
+        setContent(WeatherUiState(weather = weather))
+        scrollTo("Pronóstico por horas")
+        composeRule.onNodeWithText("91%").assertDoesNotExist()
+
+        composeRule.onNodeWithText("12:00").performClick()
+
+        composeRule.onNodeWithText("Jue 19 · 12:00 · Lluvia moderada").assertExists()
+        composeRule.onNodeWithText("80% · 2,4 mm", substring = true).assertExists()
+        composeRule.onNodeWithText("23 km/h SO").assertExists()
+        composeRule.onNodeWithText("91%").assertExists()
+    }
+
+    @Test
+    fun rainViewWithoutRain_saysSo() {
+        setContent(WeatherUiState(weather = sampleWeather()))
+        scrollTo("Pronóstico por horas")
+
+        hourlyTab("Lluvia").performClick()
+
+        composeRule.onNodeWithText("No se espera lluvia en los próximos 7 días").assertExists()
     }
 
     @Test
@@ -207,12 +245,12 @@ class WeatherScreenContentTest {
             sampleWeather().hourly.first().copy(time = "2026-11-19T${(first + i).toString().padStart(2, '0')}:00")
         }
         setContent(WeatherUiState(weather = sampleWeather().copy(hourly = hours(first = 9))))
-        composeRule.onNodeWithText("09:00", substring = true).assertExists()
+        composeRule.onAllNodesWithText("09:00", substring = true).onFirst().assertExists()
 
         // Another place, where it is still earlier in the day
         shownState = WeatherUiState(weather = sampleWeather().copy(latitude = 34.05, longitude = -118.24, hourly = hours(first = 2)))
 
-        composeRule.onNodeWithText("02:00", substring = true).assertExists()
+        composeRule.onAllNodesWithText("02:00", substring = true).onFirst().assertExists()
     }
 
     @Test

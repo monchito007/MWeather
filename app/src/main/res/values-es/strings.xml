@@ -19,8 +19,13 @@
     <string name="happy_mode_faces">😊  Modo divertido (Caras)</string>
     <string name="next_7_days">Próximos 7 días</string>
     <string name="now">Ahora</string>
-    <string name="hourly_show_details">Mostrar viento y humedad</string>
-    <string name="hourly_hide_details">Ocultar viento y humedad</string>
+    <string name="hourly_temperature">Temperatura</string>
+    <string name="hourly_temperature_short">Temp.</string>
+    <string name="hourly_legend_temperature">Temperatura (%1$s)</string>
+    <string name="hourly_legend_rain">Lluvia (mm)</string>
+    <string name="hourly_legend_rain_chance">Cantidad, con su probabilidad debajo</string>
+    <string name="hourly_legend_wind">Velocidad (km/h), con su dirección debajo</string>
+    <string name="hourly_no_rain">No se espera lluvia en los próximos 7 días</string>
     <string name="hourly_forecast_title">Pronóstico por horas</string>
     <string name="humidity">Humedad</string>
     <string name="humidity_level">Nivel de humedad</string>

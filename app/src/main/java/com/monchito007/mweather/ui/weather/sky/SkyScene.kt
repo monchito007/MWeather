@@ -2,6 +2,7 @@ package com.monchito007.mweather.ui.weather.sky
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import com.monchito007.mweather.domain.model.Weather
 import com.monchito007.mweather.ui.weather.WeatherUtils
 
@@ -29,6 +30,15 @@ data class SkyPalette(
     /** True when dark text is used, so the status bar icons must be dark too. */
     val isLight: Boolean get() = content != Color.White
 }
+
+/** Colours of the hourly chart. Only for lines and bars: its texts use the sky's content colour. */
+data class ChartColors(val temperature: Color, val rain: Color, val wind: Color)
+
+private val ChartOnLight = ChartColors(Color(0xFFB4500B), Color(0xFF0B5CAD), Color(0xFF0E6B5A))
+private val ChartOnDark = ChartColors(Color(0xFFF0A04B), Color(0xFF6DB8F0), Color(0xFF8FE3CF))
+
+/** The chart colours that stand out where text is drawn in [content]. */
+fun chartColors(content: Color): ChartColors = if (content.luminance() > 0.5f) ChartOnDark else ChartOnLight
 
 /** Sunrise and sunset colours last from this long before to this long after the event. */
 private const val TWILIGHT_MINUTES = 40
