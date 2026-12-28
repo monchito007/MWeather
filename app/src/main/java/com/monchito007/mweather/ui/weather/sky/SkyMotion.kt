@@ -1,7 +1,6 @@
 package com.monchito007.mweather.ui.weather.sky
 
 import android.content.Context
-import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.runtime.Composable
@@ -18,7 +17,8 @@ import kotlin.math.sin
 
 /**
  * Seconds the sky has been moving; read it only while drawing. It stays still while the app is not
- * in use, and when the phone has animations removed or is saving battery.
+ * in use, and when the phone has animations removed. Battery saver doesn't stop it, on purpose: it
+ * looked broken to people who always have it on.
  */
 @Composable
 fun rememberSkyTime(): FloatState {
@@ -27,7 +27,7 @@ fun rememberSkyTime(): FloatState {
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            // Checked on every return to the app, as both settings are changed outside it
+            // Checked on every return to the app, as the setting is changed outside it
             if (!context.allowsSkyMotion()) {
                 time.floatValue = 0f
                 return@repeatOnLifecycle
@@ -49,11 +49,8 @@ fun rememberSkyTime(): FloatState {
 
 private const val MIN_FRAME_NANOS = 14_000_000L
 
-private fun Context.allowsSkyMotion(): Boolean {
-    val scale = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-    val power = getSystemService(Context.POWER_SERVICE) as? PowerManager
-    return scale > 0f && power?.isPowerSaveMode != true
-}
+private fun Context.allowsSkyMotion(): Boolean =
+    Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
 
 /** Slow swing of up to [reach] to each side, starting in the middle at [time] 0. */
 fun drift(time: Float, reach: Float, period: Float): Float = reach * sin(2 * PI * time / period).toFloat()
