@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlin.math.abs
 import kotlin.math.atan2
 
 /**
@@ -94,10 +95,14 @@ fun headingFromRotationMatrix(matrix: FloatArray, displayRotation: Int): Float {
     return normalizeDegrees(Math.toDegrees(atan2(east, north).toDouble()).toFloat())
 }
 
-/** Moves part of the way to [target] by the shortest side, to hide the sensor's trembling. */
+/**
+ * Moves part of the way to [target] by the shortest side, to hide the sensor's trembling. Turns too
+ * small to be seen are ignored, so the compass isn't redrawn all the time with the phone at rest.
+ */
 fun smoothHeading(previous: Float?, target: Float): Float {
     if (previous == null) return normalizeDegrees(target)
     val turn = normalizeDegrees(target - previous + 180f) - 180f
+    if (abs(turn) < 0.5f) return previous
     return normalizeDegrees(previous + turn * 0.15f)
 }
 

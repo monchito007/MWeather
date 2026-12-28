@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +55,7 @@ import com.monchito007.mweather.ui.weather.sky.SkyScene
 import com.monchito007.mweather.ui.weather.sky.SkyTheme
 import com.monchito007.mweather.ui.weather.sky.drawSkyArt
 import com.monchito007.mweather.ui.weather.sky.drawSnowMound
+import com.monchito007.mweather.ui.weather.sky.rememberSkyTime
 import com.monchito007.mweather.ui.weather.sky.skyPalette
 import kotlin.math.roundToInt
 
@@ -128,9 +130,16 @@ fun CurrentWeatherHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .zIndex(-1f) // the drawing must stay behind the star and unit buttons above
-                .drawBehind { if (!isHappyMode) drawSkyArt(scene, palette, ScreenPadding.toPx()) }
         ) {
-            if (isHappyMode) {
+            if (!isHappyMode) {
+                val skyTime = rememberSkyTime()
+                Spacer(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer() // so that only the drawing is redrawn when it moves
+                        .drawBehind { drawSkyArt(scene, palette, ScreenPadding.toPx(), skyTime.floatValue) }
+                )
+            } else {
                 // The faces of the fun mode live in the icons, so there the big icon stays.
                 ColorfulWeatherIcon(
                     weatherCode = currentWeather.weatherCode,
