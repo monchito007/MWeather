@@ -16,23 +16,16 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** Whether the drawing of this sky has something that moves: clouds, fog, rain, snow or hail. */
-val SkyScene.hasMotion: Boolean get() = kind != SkyKind.CLEAR || phase == SkyPhase.TWILIGHT
-
 /**
  * Seconds the sky has been moving; read it only while drawing. It stays still while the app is not
- * in use, when [enabled] is false, and when the phone has animations removed or is saving battery.
+ * in use, and when the phone has animations removed or is saving battery.
  */
 @Composable
-fun rememberSkyTime(enabled: Boolean): FloatState {
+fun rememberSkyTime(): FloatState {
     val time = remember { mutableFloatStateOf(0f) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(enabled, lifecycleOwner) {
-        if (!enabled) {
-            time.floatValue = 0f
-            return@LaunchedEffect
-        }
+    LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             // Checked on every return to the app, as both settings are changed outside it
             if (!context.allowsSkyMotion()) {
@@ -71,6 +64,26 @@ fun drift(time: Float, reach: Float, period: Float): Float = reach * sin(2 * PI 
  */
 fun fall(start: Float, time: Float, speed: Float, top: Float, bottom: Float): Float =
     top + (start - top + speed * time).mod(bottom - top)
+
+/**
+ * How far something that lasts [length] seconds and happens once every [every] has got, from 0 to 1,
+ * or null while it isn't happening. It happens at the end of each round, never at [time] 0.
+ */
+fun occasional(time: Float, every: Float, length: Float): Float? =
+    ((time.mod(every) - (every - length)) / length).takeIf { it >= 0f }
+
+/**
+ * Brightness of the lightning bolt: lit most of the time, every few seconds it fades out and lights
+ * up again. Slow and only the bolt on purpose, as flashing screens can be harmful.
+ */
+fun boltAlpha(time: Float): Float {
+    val progress = occasional(time, every = 7f, length = 2f) ?: return 1f
+    return when {
+        progress < 0.5f -> 1f - progress * 2f
+        progress < 0.8f -> 0f
+        else -> (progress - 0.8f) / 0.2f
+    }
+}
 
 /** 1 in the middle of the fall and 0 at both ends, so nothing appears or disappears suddenly. */
 fun fallAlpha(y: Float, top: Float, bottom: Float): Float =

@@ -1,14 +1,12 @@
 package com.monchito007.mweather
 
-import com.monchito007.mweather.ui.weather.sky.SkyKind
-import com.monchito007.mweather.ui.weather.sky.SkyPhase
-import com.monchito007.mweather.ui.weather.sky.SkyScene
+import com.monchito007.mweather.ui.weather.sky.boltAlpha
 import com.monchito007.mweather.ui.weather.sky.drift
 import com.monchito007.mweather.ui.weather.sky.fall
 import com.monchito007.mweather.ui.weather.sky.fallAlpha
-import com.monchito007.mweather.ui.weather.sky.hasMotion
+import com.monchito007.mweather.ui.weather.sky.occasional
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,10 +40,19 @@ class SkyMotionTest {
     }
 
     @Test
-    fun onlyAClearSkyStaysStill() {
-        assertFalse(SkyScene(SkyKind.CLEAR, SkyPhase.DAY).hasMotion)
-        assertFalse(SkyScene(SkyKind.CLEAR, SkyPhase.NIGHT).hasMotion)
-        assertTrue(SkyScene(SkyKind.CLEAR, SkyPhase.TWILIGHT).hasMotion) // it has clouds
-        assertTrue(SkyScene(SkyKind.RAIN, SkyPhase.DAY).hasMotion)
+    fun occasionalThingsHappenAtTheEndOfEachRound() {
+        assertNull(occasional(time = 0f, every = 15f, length = 1f))
+        assertNull(occasional(time = 13.9f, every = 15f, length = 1f))
+        assertEquals(0.5f, occasional(time = 14.5f, every = 15f, length = 1f)!!, 0.001f)
+        assertNull(occasional(time = 15f, every = 15f, length = 1f))
+        assertEquals(0.5f, occasional(time = 29.5f, every = 15f, length = 1f)!!, 0.001f)
+    }
+
+    @Test
+    fun theBoltIsLitMostOfTheTimeAndGoesOutOncePerRound() {
+        val round = (0 until 700).map { boltAlpha(it / 100f) }
+        assertTrue(round.all { it in 0f..1f })
+        assertTrue(round.count { it == 1f } >= 500)
+        assertEquals(1, round.zipWithNext().count { (a, b) -> a > 0f && b == 0f })
     }
 }

@@ -3,12 +3,16 @@ package com.monchito007.mweather.ui.weather.sky
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.random.Random
 
 /*
@@ -74,14 +78,14 @@ private fun DrawScope.drawDayOrNight(scene: SkyScene, palette: SkyPalette, time:
     val back = drift(time, reach = -8f, period = 53f)
     val night = scene.phase == SkyPhase.NIGHT
     when (scene.kind) {
-        SkyKind.CLEAR -> if (night) drawStarryNight() else drawSun(Offset(306f, 226f), 52f, 80f, halo = 112f)
+        SkyKind.CLEAR -> if (night) drawStarryNight(time) else drawSun(Offset(306f, 226f), 52f, 80f, halo = 112f, time)
         SkyKind.PARTLY_CLOUDY -> if (night) {
-            drawStars(Stars.filter { it.y < 160f })
+            drawStars(Stars.filter { it.y < 160f }, time)
             drawPath(SmallMoonPath, MoonYellow)
             cloud(180f + front, 165f, 5f, palette.cloudFront)
             cloud(285f + back, 235f, 3.6f, palette.cloudBack)
         } else {
-            drawSun(Offset(322f, 190f), 50f, 78f, halo = 0f)
+            drawSun(Offset(322f, 190f), 50f, 78f, halo = 0f, time)
             cloud(200f + front, 150f, 5f, palette.cloudFront)
             cloud(300f + back, 250f, 2.8f, palette.cloudBack.copy(alpha = 0.7f))
         }
@@ -117,7 +121,7 @@ private fun DrawScope.drawDayOrNight(scene: SkyScene, palette: SkyPalette, time:
         SkyKind.STORM -> {
             twoClouds(palette, back, front)
             drawDrops(RainDrops.take(12), length = 22f, alpha = 0.4f, speed = 95f, time = time)
-            drawPath(BoltPath, BoltYellow)
+            drawPath(BoltPath, BoltYellow, alpha = boltAlpha(time))
         }
         SkyKind.HAIL -> {
             twoClouds(palette, back, front)
@@ -139,9 +143,19 @@ private fun DrawScope.twoClouds(palette: SkyPalette, back: Float, front: Float) 
     cloud(160f + front, 160f, 5f, palette.cloudFront)
 }
 
-private fun DrawScope.drawSun(center: Offset, radius: Float, glow: Float, halo: Float) {
-    if (halo > 0f) drawCircle(Color(0xFFFFF3C4).copy(alpha = 0.35f), halo, center)
-    drawCircle(SunGlow.copy(alpha = 0.5f), glow, center)
+private fun DrawScope.drawSun(center: Offset, radius: Float, glow: Float, halo: Float, time: Float) {
+    if (halo > 0f) {
+        // Waves of light that leave the sun and vanish past the halo
+        val wave = time.mod(7f) / 7f
+        drawCircle(
+            color = Color(0xFFFFF3C4).copy(alpha = 0.4f * sin(PI * wave).toFloat()),
+            radius = radius + (halo + 24f - radius) * wave,
+            center = center,
+            style = Stroke(width = 5f)
+        )
+        drawCircle(Color(0xFFFFF3C4).copy(alpha = 0.35f), halo + drift(time, reach = 8f, period = 9f), center)
+    }
+    drawCircle(SunGlow.copy(alpha = 0.5f), glow + drift(time, reach = 6f, period = 7f), center)
     drawCircle(SunYellow, radius, center)
 }
 
@@ -149,21 +163,41 @@ private fun DrawScope.drawSun(center: Offset, radius: Float, glow: Float, halo: 
 private fun DrawScope.drawLowSun(palette: SkyPalette, time: Float) {
     val center = Offset(338f, 290f)
     val glow = Color(0xFFFFB36B)
-    drawCircle(glow.copy(alpha = 0.18f), 108f, center)
-    drawCircle(glow.copy(alpha = 0.30f), 80f, center)
+    drawCircle(glow.copy(alpha = 0.18f), 108f + drift(time, reach = 8f, period = 9f), center)
+    drawCircle(glow.copy(alpha = 0.30f), 80f + drift(time, reach = 6f, period = 7f), center)
     drawCircle(Color(0xFFFFC27A), 54f, center)
     cloud(262f + drift(time, reach = 10f, period = 38f), 290f, 4f, palette.cloudFront.copy(alpha = 0.9f))
     cloud(190f + drift(time, reach = -14f, period = 53f), 130f, 3f, palette.cloudBack.copy(alpha = 0.6f))
 }
 
-private fun DrawScope.drawStarryNight() {
-    drawStars(Stars)
-    drawCircle(Color(0xFFFFF1C2).copy(alpha = 0.08f), 92f, Offset(300f, 222f))
+private fun DrawScope.drawStarryNight(time: Float) {
+    drawStars(Stars, time)
+    drawShootingStar(time)
+    drawCircle(Color(0xFFFFF1C2).copy(alpha = 0.08f), 92f + drift(time, reach = 8f, period = 9f), Offset(300f, 222f))
     drawPath(MoonPath, MoonYellow)
 }
 
-private fun DrawScope.drawStars(points: List<Offset>) = points.forEachIndexed { i, at ->
-    drawCircle(Color.White.copy(alpha = 0.45f + i % 4 * 0.15f), radius = 1f + i % 3 * 0.5f, center = at)
+/** One every now and then, above and below the moon in turns. */
+private fun DrawScope.drawShootingStar(time: Float) {
+    val every = 15f
+    val progress = occasional(time, every, length = 1.1f) ?: return
+    val start = if ((time / every).toInt() % 2 == 0) Offset(300f, 106f) else Offset(386f, 262f)
+    val head = start + Offset(-90f, 42f) * progress
+    val tail = head - Offset(-34f, 16f) * minOf(1f, progress * 3f)
+    val light = Color.White.copy(alpha = 0.9f * sin(PI * progress).toFloat())
+    drawLine(
+        brush = Brush.linearGradient(listOf(light, Color.White.copy(alpha = 0f)), start = head, end = tail),
+        start = head,
+        end = tail,
+        strokeWidth = 2f,
+        cap = StrokeCap.Round
+    )
+}
+
+private fun DrawScope.drawStars(points: List<Offset>, time: Float) = points.forEachIndexed { i, at ->
+    // Each star twinkles at its own pace
+    val twinkle = drift(time, reach = if (i % 2 == 0) 0.4f else -0.4f, period = 3f + i % 5 * 0.7f)
+    drawCircle(Color.White.copy(alpha = (0.45f + i % 4 * 0.15f + twinkle).coerceIn(0.1f, 1f)), radius = 1f + i % 3 * 0.5f, center = at)
 }
 
 private fun DrawScope.drawFog(palette: SkyPalette, night: Boolean, time: Float) {

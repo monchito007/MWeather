@@ -55,7 +55,6 @@ import com.monchito007.mweather.ui.weather.sky.SkyScene
 import com.monchito007.mweather.ui.weather.sky.SkyTheme
 import com.monchito007.mweather.ui.weather.sky.drawSkyArt
 import com.monchito007.mweather.ui.weather.sky.drawSnowMound
-import com.monchito007.mweather.ui.weather.sky.hasMotion
 import com.monchito007.mweather.ui.weather.sky.rememberSkyTime
 import com.monchito007.mweather.ui.weather.sky.skyPalette
 import kotlin.math.roundToInt
@@ -133,7 +132,7 @@ fun CurrentWeatherHeader(
                 .zIndex(-1f) // the drawing must stay behind the star and unit buttons above
         ) {
             if (!isHappyMode) {
-                val skyTime = rememberSkyTime(enabled = scene.hasMotion)
+                val skyTime = rememberSkyTime()
                 Spacer(
                     modifier = Modifier
                         .matchParentSize()
