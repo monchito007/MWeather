@@ -37,6 +37,12 @@ class VisualMetricsTest {
     }
 
     @Test
+    fun tremblingAtRestDoesNotMoveTheCompass() {
+        assertEquals(10f, smoothHeading(10f, 10.4f), 0f)
+        assertEquals(0.1f, smoothHeading(0.1f, 359.8f), 0f)
+    }
+
+    @Test
     fun sunIsOnTheHorizonAtSunriseAndSunset() {
         val sunrise = 8 * 60
         val sunset = 18 * 60
