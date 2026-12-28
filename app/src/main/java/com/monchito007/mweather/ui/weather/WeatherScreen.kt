@@ -518,6 +518,11 @@ private fun WeatherDetails(
                     today = weather.daily.getOrNull(0),
                     tomorrow = weather.daily.getOrNull(1),
                     unit = uiState.unit,
+                    nowLocal = nowLocal,
+                    // With no city chosen, the main weather is the one where the phone is
+                    phonePosition = uiState.weather
+                        ?.takeIf { uiState.selectedLocation == null }
+                        ?.let { it.latitude to it.longitude }
                 )
             }
         }

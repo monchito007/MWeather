@@ -111,7 +111,8 @@ object WeatherUtils {
         }
     }
 
-    private fun minuteOfDay(time: String): Int? {
+    /** Minutes since midnight of a local "yyyy-MM-ddTHH:mm", or null if invalid. */
+    fun minuteOfDay(time: String): Int? {
         val parts = time.substringAfter("T", "").split(":")
         val hours = parts.getOrNull(0)?.toIntOrNull() ?: return null
         val minutes = parts.getOrNull(1)?.toIntOrNull() ?: return null

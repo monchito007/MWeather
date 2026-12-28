@@ -95,7 +95,7 @@
     <string name="uv_extreme">Extreme</string>
     <string name="uv_high">High</string>
     <string name="wind_gusts">Gusts: %1$s km/h</string>
-    <string name="uv_with_max">%1$s · max %2$s</string>
+    <string name="uv_max_today">Today\'s max: %1$s</string>
     <string name="uv_index">UV Index</string>
     <string name="uv_low">Low</string>
     <string name="uv_moderate">Moderate</string>
@@ -129,7 +129,9 @@
     <string name="rain_alert_title">Rain in %1$s</string>
     <string name="rain_alert_title_unknown_place">Rain expected near you</string>
     <string name="rain_alert_text">Around %1$s · %2$d%% chance · %3$s mm</string>
-    <string name="wind_direction">%1$s %2$d°</string>
+    <string name="wind_from_degrees">From %1$s (%2$d°)</string>
+    <string name="compass_calibrate">To calibrate the compass, move the phone in a figure 8</string>
+    <string name="sun">Sun</string>
     <string name="wind_from">Wind from the %1$s</string>
     <string name="wind_speed">Wind speed</string>
 

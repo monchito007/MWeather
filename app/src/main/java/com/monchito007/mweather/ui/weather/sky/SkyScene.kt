@@ -40,6 +40,12 @@ private val ChartOnDark = ChartColors(Color(0xFFF0A04B), Color(0xFF6DB8F0), Colo
 /** The chart colours that stand out where text is drawn in [content]. */
 fun chartColors(content: Color): ChartColors = if (content.luminance() > 0.5f) ChartOnDark else ChartOnLight
 
+private val UvOnLight = listOf(0xFF3E9A2F, 0xFFD9A400, 0xFFE06A00, 0xFFC9252D, 0xFF7A4FD0).map { Color(it) }
+private val UvOnDark = listOf(0xFF5DBB4A, 0xFFF2C81B, 0xFFF58A1F, 0xFFEC5A52, 0xFFB08CF5).map { Color(it) }
+
+/** Colours of the five UV levels, from low to extreme, where text is drawn in [content]. */
+fun uvColors(content: Color): List<Color> = if (content.luminance() > 0.5f) UvOnDark else UvOnLight
+
 /** Sunrise and sunset colours last from this long before to this long after the event. */
 private const val TWILIGHT_MINUTES = 40
 
