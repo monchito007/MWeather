@@ -17,6 +17,8 @@ Propuestas de mejora pendientes. Última revisión: 28/12/2026.
 - [ ] **Diseño para tablet y plegables**. Requiere volver a añadir Material3 Adaptive (se eliminó por no usarse).
 - [x] **Flecha de dirección del viento en todas las indicaciones de viento**: en la tarjeta principal, en cada hora (`wind_direction_10m` por hora) y en la tarjeta "Viento". Componente compartido `WindArrow`/`WindCompass`. El pronóstico diario no muestra viento, así que ahí no hace falta; si algún día se añade, usar `wind_direction_10m_dominant`.
 
+- [x] **Widget con cielos realistas**: una foto fija del cielo de la app y sus iconos en lugar de emojis. Según el tamaño muestra lo básico, las próximas horas o también los próximos días.
+
 ## Mejoras técnicas
 
 - [x] **Límite de espera de la ubicación**: si el móvil no consigue ubicación en 8 s, la app deja de esperar y carga la ciudad por defecto (antes podía tardar unos 30 s).

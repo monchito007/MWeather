@@ -1,9 +1,13 @@
 package com.monchito007.mweather
 
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import com.monchito007.mweather.domain.model.CurrentWeather
 import com.monchito007.mweather.domain.model.Weather
 import com.monchito007.mweather.ui.widget.WeatherWidget
-import com.monchito007.mweather.ui.widget.weatherEmoji
+import com.monchito007.mweather.ui.widget.WidgetLayout
+import com.monchito007.mweather.ui.widget.daysThatFit
+import com.monchito007.mweather.ui.widget.hoursThatFit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,13 +16,21 @@ import org.junit.Test
 class WeatherWidgetTest {
 
     @Test
-    fun emojiFollowsWeatherCodeAndDayOrNight() {
-        assertEquals("☀️", weatherEmoji(0, isDay = true))
-        assertEquals("🌙", weatherEmoji(0, isDay = false))
-        assertEquals("🌧️", weatherEmoji(63, isDay = true))
-        assertEquals("❄️", weatherEmoji(75, isDay = false))
-        assertEquals("⛈️", weatherEmoji(95, isDay = true))
-        assertEquals("🌡️", weatherEmoji(-1, isDay = true)) // unknown code
+    fun eachSizeHasItsLayout() {
+        fun layout(width: Int, height: Int) = WidgetLayout.forSize(DpSize(width.dp, height.dp))
+        assertEquals(WidgetLayout.TINY, layout(150, 70))
+        assertEquals(WidgetLayout.SQUARE, layout(160, 180))
+        assertEquals(WidgetLayout.LINE, layout(340, 80))
+        assertEquals(WidgetLayout.HOURS, layout(340, 170))
+        assertEquals(WidgetLayout.FULL, layout(340, 380))
+    }
+
+    @Test
+    fun onlyTheHoursAndDaysThatFitAreShown() {
+        assertEquals(6, hoursThatFit(340.dp))
+        assertEquals(4, hoursThatFit(230.dp))
+        assertEquals(2, daysThatFit(300.dp))
+        assertEquals(6, daysThatFit(800.dp))
     }
 
     @Test
