@@ -74,6 +74,11 @@ fun daysThatFit(height: Dp): Int = ((height - FULL_FIXED_HEIGHT) / DAY_ROW_HEIGH
 fun hoursThatFit(width: Dp): Int = ((width - 16.dp) / 50.dp).toInt().coerceIn(3, 6)
 
 private val CORNER = 24.dp
+
+/** Whether the phone's text is so large that some lines have to go to fit the rest. */
+@Composable
+private fun isTextLarge(): Boolean = LocalContext.current.resources.configuration.fontScale > 1.1f
+
 private val White = ColorProvider(Color.White)
 private val BoxColor = ColorProvider(Color(0xFF0E1420).copy(alpha = 0.5f))
 
@@ -126,8 +131,9 @@ private fun Square(model: WidgetUiModel) {
     Column(modifier = GlanceModifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp)) {
         WidgetText(model.locationName, 14.sp, FontWeight.Bold)
         Spacer(modifier = GlanceModifier.defaultWeight())
-        Temperature(model, 46.sp)
-        WidgetText(model.description, 14.sp, FontWeight.Medium)
+        val isLarge = isTextLarge()
+        Temperature(model, if (isLarge) 34.sp else 42.sp)
+        WidgetText(model.description, 14.sp, FontWeight.Medium, maxLines = if (isLarge) 1 else 2)
         WidgetText(model.highLow, 13.sp)
     }
 }
@@ -146,7 +152,7 @@ private fun Hours(model: WidgetUiModel, size: DpSize) {
         Row(
             modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
-        ) { Summary(model, model.updated, size) }
+        ) { Summary(model, model.updated, size, descriptionLines = if (isTextLarge()) 1 else 2) }
         HoursBox(model, size)
     }
 }
@@ -168,7 +174,7 @@ private fun Full(model: WidgetUiModel, size: DpSize) {
         if (days.isNotEmpty()) {
             Column(modifier = GlanceModifier.fillMaxWidth().background(BoxColor).cornerRadius(16.dp).padding(horizontal = 12.dp, vertical = 5.dp)) {
                 // What the row has besides the bar, and the paddings around it
-                val barWidth = size.width - 202.dp
+                val barWidth = size.width - 208.dp
                 days.forEach { day -> DayRow(day, barWidth) }
             }
         }
@@ -177,13 +183,14 @@ private fun Full(model: WidgetUiModel, size: DpSize) {
 
 /** Temperature, city and conditions, and at the other end the high and low over [detail]. */
 @Composable
-private fun RowScope.Summary(model: WidgetUiModel, detail: String, size: DpSize) {
+private fun RowScope.Summary(model: WidgetUiModel, detail: String, size: DpSize, descriptionLines: Int = 2) {
     Temperature(model, 40.sp)
     Spacer(modifier = GlanceModifier.width(8.dp))
     // Only as wide as the space before the sun: long descriptions go on in a second line
-    Column(modifier = GlanceModifier.width((size.width - 260.dp).coerceIn(80.dp, 160.dp))) {
+    val room = size.width - if (isTextLarge()) 240.dp else 260.dp
+    Column(modifier = GlanceModifier.width(room.coerceIn(80.dp, 160.dp))) {
         WidgetText(model.locationName, 14.sp, FontWeight.Bold)
-        WidgetText(model.description, 13.sp, maxLines = 2)
+        WidgetText(model.description, 13.sp, maxLines = descriptionLines)
     }
     Spacer(modifier = GlanceModifier.defaultWeight())
     Column(horizontalAlignment = Alignment.End) {
@@ -209,7 +216,7 @@ private fun HoursBox(model: WidgetUiModel, size: DpSize) {
 @Composable
 private fun DayRow(day: WidgetDay, barWidth: Dp) {
     Row(modifier = GlanceModifier.fillMaxWidth().height(DAY_ROW_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
-        WidgetText(day.label, 13.sp, modifier = GlanceModifier.width(38.dp))
+        WidgetText(day.label, 13.sp, modifier = GlanceModifier.width(44.dp))
         WeatherIcon(day.icon, 24.dp)
         WidgetText(day.minTemp, 13.sp, align = TextAlign.End, modifier = GlanceModifier.width(36.dp))
         Spacer(modifier = GlanceModifier.width(10.dp))
