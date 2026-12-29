@@ -14,22 +14,19 @@ enum class SkyPhase { DAY, TWILIGHT, NIGHT }
 data class SkyScene(val kind: SkyKind, val phase: SkyPhase, val intensity: Int = 2)
 
 /**
- * Colours of one sky: a vertical gradient from [top] to [bottom], the [content] (text and icons)
- * that reads well on it, the translucent [card] on top, the [accent] for rain and range bars, and
- * the two clouds of the drawing.
+ * Colours of one sky: from [top] to [bottom] (the horizon), the [content] (text and icons) on it,
+ * the translucent [card] on top, the [accent] for rain and range bars, and the clouds where the
+ * light reaches them and where it doesn't.
  */
 data class SkyPalette(
     val top: Color,
     val bottom: Color,
-    val content: Color,
     val card: Color,
     val accent: Color,
-    val cloudBack: Color,
-    val cloudFront: Color
-) {
-    /** True when dark text is used, so the status bar icons must be dark too. */
-    val isLight: Boolean get() = content != Color.White
-}
+    val cloudLit: Color,
+    val cloudShade: Color,
+    val content: Color = Color.White
+)
 
 /** Colours of the hourly chart. Only for lines and bars: its texts use the sky's content colour. */
 data class ChartColors(val temperature: Color, val rain: Color, val wind: Color)
@@ -84,72 +81,60 @@ fun Weather.skyScene(nowLocal: String): SkyScene {
     return SkyScene(kind, phase, intensity)
 }
 
-private val Ink = Color(0xFF10263D)
-private val LightCard = Color.White.copy(alpha = 0.64f)
-private val DarkCard = Color(0xFF0E1420).copy(alpha = 0.50f)
+private val DayCard = Color(0xFF0E1420).copy(alpha = 0.64f)
+private val TwilightCard = Color(0xFF2D1234).copy(alpha = 0.62f)
 private val NightCard = Color.White.copy(alpha = 0.10f)
 
-private fun lightSky(top: Long, bottom: Long, accent: Long, back: Long, front: Long) =
-    SkyPalette(Color(top), Color(bottom), Ink, LightCard, Color(accent), Color(back), Color(front))
+/** For the nights with pale clouds or fog, where a light card would leave its text too faint. */
+private val DarkNightCard = Color(0xFF0A1428).copy(alpha = 0.42f)
 
-private fun darkSky(top: Long, bottom: Long, accent: Long, back: Long, front: Long, card: Color = DarkCard) =
-    SkyPalette(Color(top), Color(bottom), Color.White, card, Color(accent), Color(back), Color(front))
+private fun sky(top: Long, bottom: Long, lit: Long, shade: Long, accent: Long, card: Color = DayCard) =
+    SkyPalette(Color(top), Color(bottom), card, Color(accent), Color(lit), Color(shade))
 
-/**
- * Colours for [scene]. In the app's dark mode ([darkTheme]) every sky keeps its character but is
- * dimmer, and the ones that are light by day switch to white text.
- */
+/** Colours for [scene]. In the app's dark mode ([darkTheme]) every sky is the same one, dimmer. */
 fun skyPalette(scene: SkyScene, darkTheme: Boolean): SkyPalette {
     val palette = when (scene.phase) {
-        SkyPhase.TWILIGHT -> darkSky(
-            0xFF3B2A63, 0xFFB0523F, 0xFFFFD3A1, 0xFF8A4F7D, 0xFF7C3F6B,
-            card = Color(0xFF2D1234).copy(alpha = 0.58f)
-        )
+        SkyPhase.TWILIGHT -> twilightPalette(scene.kind)
         SkyPhase.NIGHT -> nightPalette(scene.kind)
-        SkyPhase.DAY -> if (darkTheme) dimDayPalette(scene.kind) else dayPalette(scene.kind)
+        SkyPhase.DAY -> dayPalette(scene.kind)
     }
     if (!darkTheme) return palette
     return palette.copy(
         top = lerp(palette.top, Color.Black, 0.25f),
         bottom = lerp(palette.bottom, Color.Black, 0.25f),
-        cloudBack = lerp(palette.cloudBack, Color.Black, 0.25f),
-        cloudFront = lerp(palette.cloudFront, Color.Black, 0.25f)
+        cloudLit = lerp(palette.cloudLit, Color.Black, 0.25f),
+        cloudShade = lerp(palette.cloudShade, Color.Black, 0.25f)
     )
 }
 
 private fun dayPalette(kind: SkyKind): SkyPalette = when (kind) {
-    SkyKind.CLEAR -> lightSky(0xFF6DB8F2, 0xFFD8EEFB, 0xFF0B4F95, 0xFFFFFFFF, 0xFFFFFFFF)
-    SkyKind.PARTLY_CLOUDY -> lightSky(0xFF7DBBE8, 0xFFD3E8F6, 0xFF0B4F95, 0xFFFFFFFF, 0xFFFFFFFF)
-    SkyKind.CLOUDY -> lightSky(0xFF9DB0C0, 0xFFD2DDE6, 0xFF0B4F8F, 0xFF7F95A8, 0xFFE4EBF1)
-    SkyKind.FOG -> lightSky(0xFFA7B0B5, 0xFFDADFE1, 0xFF0B4F8F, 0xFFFFFFFF, 0xFFFFFFFF)
-    SkyKind.SNOW -> lightSky(0xFF9AB3C9, 0xFFDCE7F0, 0xFF0B4F8F, 0xFF7890A6, 0xFFD5E0EA)
-    SkyKind.DRIZZLE -> darkSky(0xFF465C6C, 0xFF5E7384, 0xFFB5E0FF, 0xFF7A90A1, 0xFFA9BAC7)
-    SkyKind.RAIN -> darkSky(0xFF36434F, 0xFF566878, 0xFFA9DBFF, 0xFF5C6E80, 0xFF8497A8)
-    SkyKind.FREEZING_RAIN -> darkSky(0xFF2E4859, 0xFF4B6C82, 0xFFC2ECFF, 0xFF55788E, 0xFF8FB0C3)
-    SkyKind.STORM -> darkSky(0xFF1D2033, 0xFF46476A, 0xFFFFDD7A, 0xFF3A3D5A, 0xFF5C6080)
-    SkyKind.HAIL -> darkSky(0xFF25333D, 0xFF4B6070, 0xFFBFE8FF, 0xFF42535F, 0xFF6B7F8D)
-}
-
-/** Dark-mode version of the day skies that are light; the others are already dark. */
-private fun dimDayPalette(kind: SkyKind): SkyPalette = when (kind) {
-    SkyKind.CLEAR -> darkSky(0xFF1F5688, 0xFF3A78A8, 0xFFBFE0FF, 0xFFC5D5E2, 0xFFC5D5E2)
-    SkyKind.PARTLY_CLOUDY -> darkSky(0xFF28557C, 0xFF45759A, 0xFFBFE0FF, 0xFFC5D5E2, 0xFFC5D5E2)
-    SkyKind.CLOUDY -> darkSky(0xFF43525F, 0xFF647685, 0xFFC4E0FA, 0xFF5C6E7D, 0xFF93A4B2)
-    SkyKind.FOG -> darkSky(0xFF4B5459, 0xFF6C767B, 0xFFD3E6F2, 0xFFC9D0D4, 0xFFC9D0D4)
-    SkyKind.SNOW -> darkSky(0xFF3E566F, 0xFF5E7A94, 0xFFCFE6FF, 0xFF58718A, 0xFF91A8BD)
-    else -> dayPalette(kind)
+    SkyKind.CLEAR -> sky(0xFF1F63AD, 0xFF9CC8E8, 0xFFFFFFFF, 0xFFA9BCCD, 0xFFE0F1FF)
+    SkyKind.PARTLY_CLOUDY -> sky(0xFF2467AD, 0xFFA3CAE5, 0xFFFFFFFF, 0xFF8EA4B8, 0xFFE0F1FF)
+    SkyKind.CLOUDY -> sky(0xFF6F8291, 0xFFA9B6C0, 0xFFC3CCD3, 0xFF66747F, 0xFFE0F1FF)
+    SkyKind.FOG -> sky(0xFF8B979D, 0xFFA9B1B4, 0xFFC6CCCD, 0xFF8A9599, 0xFFE0F1FF)
+    SkyKind.DRIZZLE -> sky(0xFF5C6C78, 0xFF8B99A3, 0xFFA0ADB6, 0xFF53616C, 0xFFE0F1FF)
+    SkyKind.RAIN -> sky(0xFF3F4C57, 0xFF6B7883, 0xFF87949E, 0xFF38444E, 0xFFE0F1FF)
+    SkyKind.FREEZING_RAIN -> sky(0xFF476070, 0xFF7F97A5, 0xFFA3B8C4, 0xFF435967, 0xFFE0F1FF)
+    SkyKind.SNOW -> sky(0xFF74879A, 0xFFB0BDC9, 0xFFC9D3DC, 0xFF75869A, 0xFFE0F1FF)
+    SkyKind.STORM -> sky(0xFF20242F, 0xFF4D5260, 0xFF6A7080, 0xFF1B1E29, 0xFFFFDD7A)
+    SkyKind.HAIL -> sky(0xFF35424C, 0xFF687680, 0xFF8B98A1, 0xFF303B44, 0xFFE0F1FF)
 }
 
 private fun nightPalette(kind: SkyKind): SkyPalette = when (kind) {
-    SkyKind.CLEAR -> darkSky(0xFF0A1029, 0xFF2A3768, 0xFFC9D6FF, 0xFF36415A, 0xFF46526A, NightCard)
-    SkyKind.PARTLY_CLOUDY, SkyKind.CLOUDY, SkyKind.FOG ->
-        darkSky(0xFF10151F, 0xFF303A4D, 0xFFC9D6FF, 0xFF36415A, 0xFF46526A, NightCard)
-    SkyKind.DRIZZLE, SkyKind.RAIN, SkyKind.FREEZING_RAIN ->
-        darkSky(0xFF0A131F, 0xFF263D54, 0xFFA9DBFF, 0xFF22344A, 0xFF3B5069, NightCard)
-    SkyKind.STORM, SkyKind.HAIL ->
-        darkSky(0xFF0D0A1B, 0xFF352D55, 0xFFFFDD7A, 0xFF241F40, 0xFF433C66, NightCard)
-    SkyKind.SNOW -> darkSky(
-        0xFF16223A, 0xFF435A7A, 0xFFCFE6FF, 0xFF33476A, 0xFF5D7396,
-        card = Color(0xFF0A1428).copy(alpha = 0.42f)
-    )
+    SkyKind.CLEAR -> sky(0xFF040817, 0xFF1B2A4D, 0xFF46526E, 0xFF141B2E, 0xFFE0F1FF, NightCard)
+    SkyKind.PARTLY_CLOUDY -> sky(0xFF050A19, 0xFF1C2946, 0xFF59657F, 0xFF10172A, 0xFFE0F1FF, DarkNightCard)
+    SkyKind.CLOUDY -> sky(0xFF0A0F19, 0xFF232C3B, 0xFF3C4657, 0xFF0D121C, 0xFFE0F1FF, NightCard)
+    SkyKind.FOG -> sky(0xFF141A22, 0xFF2F3842, 0xFF4C565F, 0xFF1B222A, 0xFFE0F1FF, DarkNightCard)
+    SkyKind.DRIZZLE -> sky(0xFF0A1018, 0xFF222D3A, 0xFF38444F, 0xFF0C131B, 0xFFE0F1FF, NightCard)
+    SkyKind.RAIN -> sky(0xFF070C13, 0xFF1B2632, 0xFF303C48, 0xFF090E15, 0xFFE0F1FF, NightCard)
+    SkyKind.FREEZING_RAIN -> sky(0xFF09131C, 0xFF233644, 0xFF3B5160, 0xFF0C161E, 0xFFE0F1FF, NightCard)
+    SkyKind.SNOW -> sky(0xFF101A2B, 0xFF36465C, 0xFF54637A, 0xFF172235, 0xFFE0F1FF, DarkNightCard)
+    SkyKind.STORM -> sky(0xFF06060D, 0xFF1D1C2D, 0xFF312F45, 0xFF08080F, 0xFFFFDD7A, NightCard)
+    SkyKind.HAIL -> sky(0xFF090E15, 0xFF212C37, 0xFF3A4652, 0xFF0B1118, 0xFFE0F1FF, NightCard)
+}
+
+/** Only the clear and the partly cloudy skies have a twilight (see [skyScene]). */
+private fun twilightPalette(kind: SkyKind): SkyPalette = when (kind) {
+    SkyKind.CLEAR -> sky(0xFF2B3D70, 0xFFF09A5B, 0xFFFFC08A, 0xFF7B4F6B, 0xFFFFD9AE, TwilightCard)
+    else -> sky(0xFF2C3A69, 0xFFEE8F55, 0xFFFFB27A, 0xFF6A4564, 0xFFFFD9AE, TwilightCard)
 }
