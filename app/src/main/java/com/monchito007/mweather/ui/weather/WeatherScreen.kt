@@ -84,7 +84,9 @@ import com.monchito007.mweather.ui.weather.components.CurrentWeatherHeader
 import com.monchito007.mweather.ui.weather.sky.SkyTheme
 import com.monchito007.mweather.ui.weather.sky.SystemBarsForSky
 import com.monchito007.mweather.ui.weather.sky.isAppInDarkTheme
+import com.monchito007.mweather.ui.weather.sky.RealisticSky
 import com.monchito007.mweather.ui.weather.sky.skyBackground
+import com.monchito007.mweather.ui.weather.sky.skyLook
 import com.monchito007.mweather.ui.weather.sky.skyPalette
 import com.monchito007.mweather.ui.weather.sky.skyScene
 
@@ -226,10 +228,11 @@ fun WeatherScreenContent(
         0 -> uiState.weather.takeUnless { uiState.isLoading }
         else -> uiState.favorites.getOrNull(page - 1)?.let { uiState.favoriteWeather[it.key] }
     }
-    val sky = pageWeather?.let { skyPalette(it.skyScene(it.localTime(nowMillis)), darkTheme) }
+    val look = pageWeather?.let { skyLook(it.skyScene(it.localTime(nowMillis)), darkTheme) }
+    val sky = look?.palette
     val toolbarColor = sky?.card ?: MaterialTheme.colorScheme.surfaceContainerHigh
     val toolbarContentColor = sky?.content ?: MaterialTheme.colorScheme.onSurface
-    SystemBarsForSky(lightBackground = sky?.isLight ?: !darkTheme)
+    SystemBarsForSky(lightBackground = sky == null && !darkTheme)
 
     // Resolved here (composable scope) because stringResource can't be called inside the effect.
     val errorMessage = uiState.errorMessageRes?.let { stringResource(it) }
@@ -249,152 +252,154 @@ fun WeatherScreenContent(
         }
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        containerColor = Color.Transparent,
-        modifier = modifier
-            .fillMaxSize()
-            .skyBackground(sky)
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding()) // the list reaches the bottom edge
-        ) {
-            Column(
-                modifier = Modifier.fillMaxSize()
+    Box(modifier = modifier.fillMaxSize().skyBackground(sky)) {
+        // The faces of the fun mode go on the plain colours
+        if (look != null && !uiState.isHappyMode) RealisticSky(look, Modifier.matchParentSize())
+        Scaffold(
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            containerColor = Color.Transparent,
+            modifier = Modifier.fillMaxSize()
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding()) // the list reaches the bottom edge
             ) {
-                // Top Search Bar, Location & Settings Menu
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    LocationSearchBar(
-                        query = uiState.searchQuery,
-                        onQueryChanged = onSearchQueryChanged,
-                        isActive = uiState.isSearchActive,
-                        onActiveChanged = onSearchActiveChanged,
-                        searchResults = uiState.searchResults,
-                        isSearching = uiState.isSearching,
-                        onSelectLocation = { location ->
-                            onSelectLocation(location)
-                            scope.launch { pagerState.animateScrollToPage(0) }
-                        },
-                        restingColor = toolbarColor,
-                        restingContentColor = toolbarContentColor,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    if (!uiState.isSearchActive) {
-                        IconButton(
-                            onClick = {
-                                onRequestDeviceLocation()
+                    // Top Search Bar, Location & Settings Menu
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LocationSearchBar(
+                            query = uiState.searchQuery,
+                            onQueryChanged = onSearchQueryChanged,
+                            isActive = uiState.isSearchActive,
+                            onActiveChanged = onSearchActiveChanged,
+                            searchResults = uiState.searchResults,
+                            isSearching = uiState.isSearching,
+                            onSelectLocation = { location ->
+                                onSelectLocation(location)
                                 scope.launch { pagerState.animateScrollToPage(0) }
                             },
-                            modifier = Modifier
-                                .padding(top = SearchBarTopGap)
-                                .size(48.dp)
-                                .background(toolbarColor, CircleShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MyLocation,
-                                contentDescription = stringResource(R.string.cd_my_location),
-                                tint = toolbarContentColor
-                            )
-                        }
-
-                        SettingsMenuButton(
-                            currentLanguage = uiState.language,
-                            currentThemeMode = uiState.themeMode,
-                            isHappyMode = uiState.isHappyMode,
-                            onSelectLanguage = onSelectLanguage,
-                            onSelectThemeMode = onSelectThemeMode,
-                            onToggleHappyMode = onToggleHappyMode,
-                            rainAlertsEnabled = uiState.rainAlertsEnabled,
-                            onToggleRainAlerts = onToggleRainAlerts,
-                            buttonColor = toolbarColor,
-                            iconColor = toolbarContentColor,
-                            modifier = Modifier.padding(top = SearchBarTopGap)
+                            restingColor = toolbarColor,
+                            restingContentColor = toolbarContentColor,
+                            modifier = Modifier.weight(1f)
                         )
-                    }
-                }
 
-                if (uiState.favorites.isNotEmpty()) {
-                    PageIndicator(
-                        pageCount = pagerState.pageCount,
-                        currentPage = pagerState.currentPage,
-                        color = toolbarContentColor
-                    )
-                }
-
-                HorizontalPager(
-                    state = pagerState,
-                    key = { page -> if (page == 0) "main" else uiState.favorites.getOrNull(page - 1)?.key ?: page },
-                    modifier = Modifier.fillMaxSize()
-                ) { page ->
-                    if (page == 0) {
-                        // Main city, with pull to refresh
-                        val weather = uiState.weather
-                        PullToRefreshBox(
-                            isRefreshing = uiState.isRefreshing,
-                            onRefresh = onRefresh,
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            when {
-                                uiState.isLoading -> LoadingState()
-                                weather != null -> {
-                                    val mainCity = uiState.mainCity
-                                    WeatherDetails(
-                                        weather = weather,
-                                        locationName = uiState.locationName,
-                                        uiState = uiState,
-                                        errorMessage = errorMessage,
-                                        isFavorite = mainCity?.let { uiState.isFavorite(it) },
-                                        onToggleFavorite = { mainCity?.let(onToggleFavorite) },
-                                        onToggleUnit = onToggleUnit,
-                                        onRefresh = onRefresh,
-                                        nowMillis = nowMillis,
-                                        bottomPadding = innerPadding.calculateBottomPadding()
-                                    )
-                                }
-                                else -> ErrorState(
-                                    message = errorMessage ?: stringResource(R.string.no_weather_data_available),
-                                    onRetry = onRefresh
+                        if (!uiState.isSearchActive) {
+                            IconButton(
+                                onClick = {
+                                    onRequestDeviceLocation()
+                                    scope.launch { pagerState.animateScrollToPage(0) }
+                                },
+                                modifier = Modifier
+                                    .padding(top = SearchBarTopGap)
+                                    .size(48.dp)
+                                    .background(toolbarColor, CircleShape)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MyLocation,
+                                    contentDescription = stringResource(R.string.cd_my_location),
+                                    tint = toolbarContentColor
                                 )
                             }
+
+                            SettingsMenuButton(
+                                currentLanguage = uiState.language,
+                                currentThemeMode = uiState.themeMode,
+                                isHappyMode = uiState.isHappyMode,
+                                onSelectLanguage = onSelectLanguage,
+                                onSelectThemeMode = onSelectThemeMode,
+                                onToggleHappyMode = onToggleHappyMode,
+                                rainAlertsEnabled = uiState.rainAlertsEnabled,
+                                onToggleRainAlerts = onToggleRainAlerts,
+                                buttonColor = toolbarColor,
+                                iconColor = toolbarContentColor,
+                                modifier = Modifier.padding(top = SearchBarTopGap)
+                            )
                         }
-                    } else {
-                        // A favorite city
-                        val index = page - 1
-                        val city = uiState.favorites.getOrNull(index)
-                        if (city != null) {
-                            val weather = uiState.favoriteWeather[city.key]
+                    }
+
+                    if (uiState.favorites.isNotEmpty()) {
+                        PageIndicator(
+                            pageCount = pagerState.pageCount,
+                            currentPage = pagerState.currentPage,
+                            color = toolbarContentColor
+                        )
+                    }
+
+                    HorizontalPager(
+                        state = pagerState,
+                        key = { page -> if (page == 0) "main" else uiState.favorites.getOrNull(page - 1)?.key ?: page },
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
+                        if (page == 0) {
+                            // Main city, with pull to refresh
+                            val weather = uiState.weather
                             PullToRefreshBox(
-                                isRefreshing = weather != null && city.key in uiState.loadingFavorites,
-                                onRefresh = { onRefreshFavorite(index) },
+                                isRefreshing = uiState.isRefreshing,
+                                onRefresh = onRefresh,
                                 modifier = Modifier.fillMaxSize()
                             ) {
                                 when {
-                                    weather != null -> WeatherDetails(
-                                        weather = weather,
-                                        locationName = city.name,
-                                        uiState = uiState,
-                                        errorMessage = null,
-                                        isFavorite = true,
-                                        onToggleFavorite = { onToggleFavorite(city) },
-                                        onToggleUnit = onToggleUnit,
-                                        onRefresh = { onRefreshFavorite(index) },
-                                        nowMillis = nowMillis,
-                                        bottomPadding = innerPadding.calculateBottomPadding()
+                                    uiState.isLoading -> LoadingState()
+                                    weather != null -> {
+                                        val mainCity = uiState.mainCity
+                                        WeatherDetails(
+                                            weather = weather,
+                                            locationName = uiState.locationName,
+                                            uiState = uiState,
+                                            errorMessage = errorMessage,
+                                            isFavorite = mainCity?.let { uiState.isFavorite(it) },
+                                            onToggleFavorite = { mainCity?.let(onToggleFavorite) },
+                                            onToggleUnit = onToggleUnit,
+                                            onRefresh = onRefresh,
+                                            nowMillis = nowMillis,
+                                            bottomPadding = innerPadding.calculateBottomPadding()
+                                        )
+                                    }
+                                    else -> ErrorState(
+                                        message = errorMessage ?: stringResource(R.string.no_weather_data_available),
+                                        onRetry = onRefresh
                                     )
-                                    city.key in uiState.failedFavorites -> ErrorState(
-                                        message = stringResource(R.string.error_load_weather),
-                                        onRetry = { onRefreshFavorite(index) }
-                                    )
-                                    else -> LoadingState()
+                                }
+                            }
+                        } else {
+                            // A favorite city
+                            val index = page - 1
+                            val city = uiState.favorites.getOrNull(index)
+                            if (city != null) {
+                                val weather = uiState.favoriteWeather[city.key]
+                                PullToRefreshBox(
+                                    isRefreshing = weather != null && city.key in uiState.loadingFavorites,
+                                    onRefresh = { onRefreshFavorite(index) },
+                                    modifier = Modifier.fillMaxSize()
+                                ) {
+                                    when {
+                                        weather != null -> WeatherDetails(
+                                            weather = weather,
+                                            locationName = city.name,
+                                            uiState = uiState,
+                                            errorMessage = null,
+                                            isFavorite = true,
+                                            onToggleFavorite = { onToggleFavorite(city) },
+                                            onToggleUnit = onToggleUnit,
+                                            onRefresh = { onRefreshFavorite(index) },
+                                            nowMillis = nowMillis,
+                                            bottomPadding = innerPadding.calculateBottomPadding()
+                                        )
+                                        city.key in uiState.failedFavorites -> ErrorState(
+                                            message = stringResource(R.string.error_load_weather),
+                                            onRetry = { onRefreshFavorite(index) }
+                                        )
+                                        else -> LoadingState()
+                                    }
                                 }
                             }
                         }
@@ -432,8 +437,7 @@ private fun WeatherDetails(
     bottomPadding: Dp
 ) {
     val nowLocal = weather.localTime(nowMillis)
-    val scene = weather.skyScene(nowLocal)
-    val palette = skyPalette(scene, isAppInDarkTheme())
+    val palette = skyPalette(weather.skyScene(nowLocal), isAppInDarkTheme())
 
     SkyTheme(palette) {
         LazyColumn(
@@ -467,8 +471,6 @@ private fun WeatherDetails(
                     onToggleUnit = onToggleUnit,
                     maxTemp = weather.daily.firstOrNull()?.maxTemp,
                     minTemp = weather.daily.firstOrNull()?.minTemp,
-                    scene = scene,
-                    palette = palette,
                     precipitationProbability = weather.daily.firstOrNull()?.precipitationProbabilityMax,
                     isHappyMode = uiState.isHappyMode,
                     fetchedAtMillis = weather.fetchedAtMillis,

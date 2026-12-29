@@ -30,8 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +37,6 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import com.monchito007.mweather.R
 import com.monchito007.mweather.domain.model.CurrentWeather
 import com.monchito007.mweather.domain.model.DailyForecast
@@ -49,18 +46,11 @@ import com.monchito007.mweather.ui.weather.WeatherUtils
 import com.monchito007.mweather.ui.weather.currentMinuteMillis
 import com.monchito007.mweather.ui.weather.orNoData
 import com.monchito007.mweather.ui.weather.sky.SkyKind
-import com.monchito007.mweather.ui.weather.sky.SkyPalette
 import com.monchito007.mweather.ui.weather.sky.SkyPhase
 import com.monchito007.mweather.ui.weather.sky.SkyScene
 import com.monchito007.mweather.ui.weather.sky.SkyTheme
-import com.monchito007.mweather.ui.weather.sky.drawSkyArt
-import com.monchito007.mweather.ui.weather.sky.drawSnowMound
-import com.monchito007.mweather.ui.weather.sky.rememberSkyTime
 import com.monchito007.mweather.ui.weather.sky.skyPalette
 import kotlin.math.roundToInt
-
-/** Side padding of the list this header is in; the sky drawing reaches over it to the edge. */
-private val ScreenPadding = 16.dp
 
 /** City, temperature and conditions written straight on the sky, plus a card of quick figures. */
 @Composable
@@ -71,8 +61,6 @@ fun CurrentWeatherHeader(
     onToggleUnit: () -> Unit,
     maxTemp: Double?,
     minTemp: Double?,
-    scene: SkyScene,
-    palette: SkyPalette,
     modifier: Modifier = Modifier,
     precipitationProbability: Int? = null,
     isHappyMode: Boolean = false,
@@ -126,20 +114,8 @@ fun CurrentWeatherHeader(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .zIndex(-1f) // the drawing must stay behind the star and unit buttons above
-        ) {
-            if (!isHappyMode) {
-                val skyTime = rememberSkyTime()
-                Spacer(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .graphicsLayer() // so that only the drawing is redrawn when it moves
-                        .drawBehind { drawSkyArt(scene, palette, ScreenPadding.toPx(), skyTime.floatValue) }
-                )
-            } else {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (isHappyMode) {
                 // The faces of the fun mode live in the icons, so there the big icon stays.
                 ColorfulWeatherIcon(
                     weatherCode = currentWeather.weatherCode,
@@ -156,9 +132,9 @@ fun CurrentWeatherHeader(
                     text = temperature,
                     style = MaterialTheme.typography.displayLarge.copy(
                         fontWeight = FontWeight.Light,
-                        // "-12°" and "104°" are smaller so they don't run into the drawing.
+                        // "-12°" and "104°" are smaller so they don't run into the sun or the moon.
                         fontSize = if (temperature.length > 3) 88.sp else 112.sp,
-                        // The same height for both sizes, as the drawing is placed relative to it.
+                        // The same height for both sizes, so that nothing below moves.
                         lineHeight = 128.sp,
                         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
                         letterSpacing = (-4).sp
@@ -182,14 +158,11 @@ fun CurrentWeatherHeader(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        val isSnowing = scene.kind == SkyKind.SNOW && !isHappyMode
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = LocalContentColor.current,
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind { if (isSnowing) drawSnowMound() }
+            modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -284,8 +257,7 @@ private fun UpdatedAgoText(fetchedAtMillis: Long) {
 @Preview(showBackground = true, backgroundColor = 0xFF6DB8F2)
 @Composable
 fun CurrentWeatherHeaderPreview() {
-    val scene = SkyScene(SkyKind.CLEAR, SkyPhase.DAY)
-    val palette = skyPalette(scene, darkTheme = false)
+    val palette = skyPalette(SkyScene(SkyKind.CLEAR, SkyPhase.DAY), darkTheme = false)
     MWeatherTheme {
         SkyTheme(palette) {
             CurrentWeatherHeader(
@@ -308,8 +280,6 @@ fun CurrentWeatherHeaderPreview() {
                 onToggleUnit = {},
                 maxTemp = 25.0,
                 minTemp = 17.0,
-                scene = scene,
-                palette = palette,
                 precipitationProbability = 20,
                 isFavorite = false,
                 modifier = Modifier.padding(16.dp)
