@@ -21,7 +21,7 @@ Propuestas de mejora pendientes. Última revisión: 28/12/2026.
 
 - [x] **Límite de espera de la ubicación**: si el móvil no consigue ubicación en 8 s, la app deja de esperar y carga la ciudad por defecto (antes podía tardar unos 30 s).
 - [ ] **Mover `TemperatureUnit`, `AppLanguage` y `ThemeMode` a `domain`**. Ahora están en `ui.weather` y la capa de datos (`data/preferences`) los importa desde la interfaz.
-- [ ] **Idioma del sistema en el primer arranque**. Si no hay idioma guardado, la app arranca siempre en español, aunque el móvil esté en inglés.
+- [x] **Idioma del sistema en el primer arranque**: si no hay idioma guardado, la app usa el primero de los idiomas del móvil que tenga (español o inglés), o inglés si no tiene ninguno. Vale también para el widget y las alertas de lluvia.
 - [ ] **Medir el rendimiento de `ColorfulWeatherIcon`**. Cada redibujado vuelve a crear los `Path` y `Brush`. Si se confirma que es un problema, valorar `drawWithCache`; no se aplicó porque añade complejidad sin una mejora medida.
 - [ ] **Test de extremo a extremo** que arranque la app completa. Habría que simular la red y el permiso de ubicación para que no falle de forma intermitente.
 

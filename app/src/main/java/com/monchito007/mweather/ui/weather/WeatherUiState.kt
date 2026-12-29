@@ -38,7 +38,16 @@ enum class AppLanguage(
     val displayName: String
 ) {
     SPANISH("es", "Español"),
-    ENGLISH("en", "English")
+    ENGLISH("en", "English");
+
+    companion object {
+        /**
+         * The language to start in on a phone set to [phoneLanguages] (codes, the preferred one
+         * first): the first one the app has, or English if it has none of them.
+         */
+        fun forPhone(phoneLanguages: List<String>): AppLanguage =
+            phoneLanguages.firstNotNullOfOrNull { code -> entries.find { it.code == code } } ?: ENGLISH
+    }
 }
 
 enum class ThemeMode {

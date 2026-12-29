@@ -27,7 +27,7 @@ class FavoritesPreferencesTest {
 
     @Test
     fun favoritesSurviveASaveAndRead() = runTest {
-        val repository = DataStoreUserPreferencesRepository(dataStore())
+        val repository = DataStoreUserPreferencesRepository(dataStore()) { listOf("es") }
         val favorites = listOf(
             SavedLocation(41.39, 2.17, "Barcelona, Spain"),
             SavedLocation(68.97, 33.07, "Múrmansk, \"Rusia\"")
@@ -40,7 +40,7 @@ class FavoritesPreferencesTest {
 
     @Test
     fun rainAlertSettingsSurviveASaveAndRead() = runTest {
-        val repository = DataStoreUserPreferencesRepository(dataStore())
+        val repository = DataStoreUserPreferencesRepository(dataStore()) { listOf("es") }
         assertEquals(false, repository.preferences.first().rainAlertsEnabled)
 
         repository.saveRainAlertsEnabled(true)
@@ -56,7 +56,7 @@ class FavoritesPreferencesTest {
         val store = dataStore()
         store.edit { it[stringPreferencesKey("favorite_cities")] = "{not a list" }
 
-        val favorites = DataStoreUserPreferencesRepository(store).preferences.first().favorites
+        val favorites = DataStoreUserPreferencesRepository(store) { listOf("es") }.preferences.first().favorites
 
         assertTrue(favorites.isEmpty())
     }

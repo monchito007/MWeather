@@ -1,6 +1,7 @@
 package com.monchito007.mweather.data.preferences
 
 import android.content.Context
+import android.content.res.Resources
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -37,7 +38,9 @@ internal data class FavoriteCityJson(
 )
 
 class DataStoreUserPreferencesRepository(
-    private val dataStore: DataStore<Preferences>
+    private val dataStore: DataStore<Preferences>,
+    /** Language codes the phone is set to, the preferred one first; used until one is saved. */
+    private val phoneLanguages: () -> List<String>
 ) : UserPreferencesRepository {
 
     private val favoritesAdapter = Moshi.Builder().build().adapter<List<FavoriteCityJson>>(
@@ -115,7 +118,7 @@ class DataStoreUserPreferencesRepository(
         val lastAlertTime = this[Keys.LAST_RAIN_ALERT_TIME]
         return UserPreferences(
             unit = enumOrDefault(this[Keys.UNIT], defaults.unit),
-            language = enumOrDefault(this[Keys.LANGUAGE], defaults.language),
+            language = enumOrDefault(this[Keys.LANGUAGE], AppLanguage.forPhone(phoneLanguages())),
             themeMode = enumOrDefault(this[Keys.THEME_MODE], defaults.themeMode),
             isHappyMode = this[Keys.HAPPY_MODE] ?: defaults.isHappyMode,
             lastLocation = if (latitude != null && longitude != null) {
@@ -153,6 +156,10 @@ class DataStoreUserPreferencesRepository(
 
     companion object {
         fun create(context: Context): DataStoreUserPreferencesRepository =
-            DataStoreUserPreferencesRepository(context.applicationContext.userPreferencesDataStore)
+            DataStoreUserPreferencesRepository(context.applicationContext.userPreferencesDataStore) {
+                // The system's own list: the app's one is reordered to suit its translations
+                val locales = Resources.getSystem().configuration.locales
+                List(locales.size()) { locales[it].language }
+            }
     }
 }
