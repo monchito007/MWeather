@@ -9,8 +9,13 @@ import com.monchito007.mweather.domain.model.DailyForecast
 import com.monchito007.mweather.domain.model.HourlyForecast
 import com.monchito007.mweather.domain.model.Weather
 import com.monchito007.mweather.ui.weather.TemperatureUnit
+import com.monchito007.mweather.ui.weather.sky.SkyKind
+import com.monchito007.mweather.ui.weather.sky.SkyPhase
+import com.monchito007.mweather.ui.weather.sky.SkyScene
+import com.monchito007.mweather.ui.weather.sky.skyPicture
 import com.monchito007.mweather.ui.widget.toWidgetUiModel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
@@ -18,7 +23,8 @@ import java.util.Locale
 @RunWith(AndroidJUnit4::class)
 class WidgetUiModelTest {
 
-    private val now = 10_000_000_000L
+    /** 2026-11-23, 16:30 in Madrid. */
+    private val now = 1_795_447_800_000L
 
     private fun context(languageTag: String): Context {
         val base = InstrumentationRegistry.getInstrumentation().targetContext
@@ -29,29 +35,60 @@ class WidgetUiModelTest {
     }
 
     @Test
-    fun spanishModelHasLocalizedTextsAndNextFiveDays() {
-        val model = weather().toWidgetUiModel(context("es"), TemperatureUnit.CELSIUS, now)
+    fun spanishModelHasLocalizedTextsAndNextDays() {
+        val model = weather().toWidgetUiModel(context("es"), TemperatureUnit.CELSIUS, now, phoneTimezone = "Europe/Madrid")
 
         assertEquals("Madrid", model.locationName)
         assertEquals("12°", model.temperature)
-        assertEquals("☀️", model.emoji)
+        assertEquals(SkyKind.CLEAR, model.scene.kind)
         assertEquals("Cielo despejado", model.description)
         assertEquals("18° / 7°", model.highLow)
-        assertEquals("Actualizado hace 5 min", model.updatedAgo)
-        // Today (the 23rd) is left out: the next 5 of the remaining 6 days, from Tuesday
-        assertEquals(listOf("Mar", "Mié", "Jue", "Vie", "Sáb"), model.days.map { it.label })
+        assertEquals("Act. 16:25", model.updated)
+        // Today (the 23rd) is left out: the remaining 6 days, from Tuesday
+        assertEquals(listOf("Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"), model.days.map { it.label })
         assertEquals("19°", model.days.first().maxTemp)
         assertEquals("8°", model.days.first().minTemp)
-        assertEquals("🌧️", model.days.first().emoji)
+        assertEquals(63, model.days.first().icon.weatherCode)
+        // From 8° (Tuesday's low) to 24° (Sunday's high)
+        assertEquals(0f, model.days.first().from!!, 0.001f)
+        assertEquals(1f, model.days.last().to!!, 0.001f)
+    }
+
+    @Test
+    fun hoursStartAtTheOneInProgress() {
+        val model = weather().toWidgetUiModel(context("es"), TemperatureUnit.CELSIUS, now)
+
+        // The forecast starts at 14:00, but it is already 16:30
+        assertEquals(listOf("Ahora", "17:00", "18:00", "19:00", "20:00", "21:00"), model.hours.map { it.label })
+        assertEquals("10°", model.hours.first().temperature)
+        assertEquals("Lluvia 0 %", model.rainChance)
+    }
+
+    @Test
+    fun oldDataSaysHowOldItIs() {
+        val model = weather().toWidgetUiModel(context("es"), TemperatureUnit.CELSIUS, now + 24 * 3_600_000L)
+
+        assertEquals("Actualizado hace 1 d", model.updated)
+    }
+
+    @Test
+    fun theSkyIsDrawnWithoutAScreen() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        for (kind in SkyKind.entries) {
+            val sky = skyPicture(context, SkyScene(kind, SkyPhase.DAY), 340f, 160f, 2f, 134f, 42f)
+            assertEquals(680 to 320, sky?.let { it.width to it.height })
+            // Not a plain colour
+            assertNotEquals(sky!!.getPixel(5, 5), sky.getPixel(410, 84))
+        }
     }
 
     @Test
     fun englishFahrenheitAndUnknownPlace() {
-        val model = weather(name = "").toWidgetUiModel(context("en"), TemperatureUnit.FAHRENHEIT, now)
+        val model = weather(name = "").toWidgetUiModel(context("en"), TemperatureUnit.FAHRENHEIT, now, phoneTimezone = "UTC")
 
         assertEquals("Current Location", model.locationName)
         assertEquals("54°", model.temperature) // 12 °C
-        assertEquals("Updated 5 min ago", model.updatedAgo)
+        assertEquals("Upd. 15:25", model.updated)
     }
 
     private fun weather(name: String = "Madrid") = Weather(

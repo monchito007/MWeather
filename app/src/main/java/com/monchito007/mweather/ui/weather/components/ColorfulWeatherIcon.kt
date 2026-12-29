@@ -74,24 +74,24 @@ fun ColorfulWeatherIcon(
     isHappyMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val iconType = WeatherIconMapper.getIconType(weatherCode, isDay)
+    Canvas(modifier = modifier) { drawWeatherIcon(weatherCode, isDay, isHappyMode) }
+}
 
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-
-        when (iconType) {
-            WeatherIconType.CLEAR_DAY -> drawClearDay(w, h, isHappyMode)
-            WeatherIconType.CLEAR_NIGHT -> drawClearNight(w, h, isHappyMode)
-            WeatherIconType.PARTLY_CLOUDY_DAY -> drawPartlyCloudyDay(w, h, isHappyMode)
-            WeatherIconType.PARTLY_CLOUDY_NIGHT -> drawPartlyCloudyNight(w, h, isHappyMode)
-            WeatherIconType.CLOUDY -> drawCloudy(w, h, isHappyMode)
-            WeatherIconType.FOG -> drawFog(w, h, isHappyMode)
-            WeatherIconType.DRIZZLE -> drawDrizzle(w, h, isHappyMode)
-            WeatherIconType.RAIN -> drawRain(w, h, isHappyMode)
-            WeatherIconType.THUNDERSTORM -> drawThunderstorm(w, h, isHappyMode)
-            WeatherIconType.SNOW -> drawSnow(w, h, isHappyMode)
-        }
+/** The drawing of [ColorfulWeatherIcon], also for places without Compose such as the widget. */
+fun DrawScope.drawWeatherIcon(weatherCode: Int, isDay: Boolean, isHappyMode: Boolean) {
+    val w = size.width
+    val h = size.height
+    when (WeatherIconMapper.getIconType(weatherCode, isDay)) {
+        WeatherIconType.CLEAR_DAY -> drawClearDay(w, h, isHappyMode)
+        WeatherIconType.CLEAR_NIGHT -> drawClearNight(w, h, isHappyMode)
+        WeatherIconType.PARTLY_CLOUDY_DAY -> drawPartlyCloudyDay(w, h, isHappyMode)
+        WeatherIconType.PARTLY_CLOUDY_NIGHT -> drawPartlyCloudyNight(w, h, isHappyMode)
+        WeatherIconType.CLOUDY -> drawCloudy(w, h, isHappyMode)
+        WeatherIconType.FOG -> drawFog(w, h, isHappyMode)
+        WeatherIconType.DRIZZLE -> drawDrizzle(w, h, isHappyMode)
+        WeatherIconType.RAIN -> drawRain(w, h, isHappyMode)
+        WeatherIconType.THUNDERSTORM -> drawThunderstorm(w, h, isHappyMode)
+        WeatherIconType.SNOW -> drawSnow(w, h, isHappyMode)
     }
 }
 

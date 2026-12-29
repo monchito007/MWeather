@@ -3,6 +3,8 @@
 // middle, y goes from 0 (bottom) to 1 (top).
 precision highp float;
 uniform vec2 R; uniform float T;
+uniform vec2 O,W;  // when only a window of the screen is drawn: its bottom left corner and its size
+uniform float S;   // how much it darkens behind the texts of the app
 uniform vec3 top,hor,lit,sha,sunC,sunP;   // sunP: x, y, radius
 uniform vec4 A;  // cover, sun, moon, stars
 uniform vec4 B;  // rain, snow, hail, fog
@@ -120,7 +122,7 @@ float hail(vec2 p){float s=0.;for(int i=0;i<3;i++){float f=float(i);vec2 q=p;q.x
   s+=step(r,.5)*smoothstep(rad,rad*.45,length(v))*(v.y>0.?.6:1.)*(.95-.2*f);}
  return s*B.z;}
 void main(){
- vec2 u=gl_FragCoord.xy/R;vec2 p=vec2((gl_FragCoord.x-.5*R.x)/R.y,u.y);
+ vec2 at=gl_FragCoord.xy+O;vec2 u=at/R;vec2 p=vec2((at.x-.5*R.x)/R.y,u.y);
  vec3 g=vec3(0.);if(C.z>.01){g=drops(p);g.z*=C.z;}
  vec2 pp=p-g.xy*g.z*vec2(.2,.26);
  vec3 c=sky(pp);
@@ -131,10 +133,10 @@ void main(){
  if(g.z>.01){float rim=dot(g.xy,g.xy);
   c*=1.-.26*g.z*rim*smoothstep(-.6,.9,g.y);
   c+=g.z*(.16*smoothstep(-.1,-1.,g.y)+.75*smoothstep(.24,.06,length(g.xy-vec2(-.35,.42))))*(.25+.6*lit);}
- if(C.y>.01){vec2 e2=min(u,1.-u)*vec2(R.x/R.y,1.);float ed=min(e2.x,e2.y);
+ if(C.y>.01){vec2 wu=gl_FragCoord.xy/W;vec2 e2=min(wu,1.-wu)*W/R.y;float ed=min(e2.x,e2.y);
   float cr=abs(ns(p*24.)-.5)+abs(ns(M*p*31.)-.5)*.7+.5*fbm(p*14.);
   float fr=smoothstep(.17,0.,ed+.16*(cr-.3));c=mix(c,vec3(.8,.91,.98)*mix(.55,1.,lit.b),C.y*fr*(.3+.6*cr));}
  // soft shade under the texts, so white always reads
- c*=1.-.5*smoothstep(.36,-.05,p.x+.24)*smoothstep(.42,.55,u.y)*smoothstep(1.05,.8,u.y)*dot(c,vec3(.33));
+ c*=1.-S*smoothstep(.36,-.05,p.x+.24)*smoothstep(.42,.55,u.y)*smoothstep(1.05,.8,u.y)*dot(c,vec3(.33));
  c+=(h1(gl_FragCoord.xy+fract(T))-.5)/160.;
  gl_FragColor=vec4(c,1.);}

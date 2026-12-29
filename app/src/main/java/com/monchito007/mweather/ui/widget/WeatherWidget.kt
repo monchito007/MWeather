@@ -1,40 +1,16 @@
 package com.monchito007.mweather.ui.widget
 
 import android.content.Context
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
-import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
-import androidx.glance.LocalSize
-import androidx.glance.action.actionStartActivity
-import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.appWidgetBackground
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
-import androidx.glance.background
-import androidx.glance.layout.Alignment
-import androidx.glance.layout.Column
-import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.padding
-import androidx.glance.layout.width
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
 import com.monchito007.mweather.MWeatherApplication
-import com.monchito007.mweather.MainActivity
 import com.monchito007.mweather.R
 import com.monchito007.mweather.domain.model.Weather
 import com.monchito007.mweather.ui.weather.localized
@@ -43,7 +19,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 
 /**
- * Home-screen widget with the current weather, plus the next 5 days when it's wide enough.
+ * Home-screen widget with the current weather on a still picture of its sky. Wide it adds the next
+ * hours, and tall the next days too (see [WidgetLayout]).
  *
  * It shows the forecast cached by the app, so it works offline. When that forecast is older
  * than [REFRESH_AFTER_MILLIS] it first downloads a new one for the same place; the system
@@ -51,7 +28,7 @@ import kotlinx.coroutines.flow.update
  */
 class WeatherWidget : GlanceAppWidget() {
 
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE))
+    override val sizeMode = SizeMode.Exact // the sky is drawn for the size it really has
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val firstRequest = refreshRequests.value
@@ -65,9 +42,7 @@ class WeatherWidget : GlanceAppWidget() {
             val content by produceState(firstContent, request) {
                 if (request != firstRequest) value = loadContent(context)
             }
-            GlanceTheme {
-                WidgetContent(content.model, content.noDataText)
-            }
+            WidgetContent(content.model, content.noDataText)
         }
     }
 
@@ -92,15 +67,12 @@ class WeatherWidget : GlanceAppWidget() {
 
         val localized = context.localized(preferences.language)
         return Content(
-            model = weather?.toWidgetUiModel(localized, preferences.unit, System.currentTimeMillis()),
+            model = weather?.toWidgetUiModel(localized, preferences.unit, System.currentTimeMillis(), preferences.isHappyMode),
             noDataText = localized.getString(R.string.widget_no_data)
         )
     }
 
     companion object {
-        private val SMALL = DpSize(110.dp, 110.dp)
-        private val WIDE = DpSize(250.dp, 110.dp)
-
         const val REFRESH_AFTER_MILLIS = 30 * 60 * 1000L
 
         /** Bumped on every refresh request, so a still-open session reloads its data. */
@@ -124,103 +96,5 @@ class WeatherWidget : GlanceAppWidget() {
                 WeatherWidget().updateAll(context)
             }
         }
-    }
-}
-
-@Composable
-private fun WidgetContent(model: WidgetUiModel?, noDataText: String) {
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .appWidgetBackground()
-            .cornerRadius(20.dp)
-            .background(GlanceTheme.colors.widgetBackground)
-            .padding(12.dp)
-            .clickable(actionStartActivity<MainActivity>()),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (model == null) {
-            Text(
-                text = noDataText,
-                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp)
-            )
-        } else if (LocalSize.current.width >= 250.dp && model.days.isNotEmpty()) {
-            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                CurrentWeather(model, modifier = GlanceModifier.defaultWeight())
-                Spacer(modifier = GlanceModifier.width(8.dp))
-                model.days.forEach { day -> DayColumn(day) }
-            }
-        } else {
-            CurrentWeather(model)
-        }
-    }
-}
-
-@Composable
-private fun CurrentWeather(model: WidgetUiModel, modifier: GlanceModifier = GlanceModifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = model.locationName,
-            maxLines = 1,
-            style = TextStyle(
-                color = GlanceTheme.colors.onSurface,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
-            )
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = model.emoji, style = TextStyle(fontSize = 28.sp))
-            Spacer(modifier = GlanceModifier.width(6.dp))
-            Text(
-                text = model.temperature,
-                style = TextStyle(
-                    color = GlanceTheme.colors.primary,
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-        }
-        Text(
-            text = model.description,
-            maxLines = 1,
-            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp)
-        )
-        Text(
-            text = model.highLow,
-            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp)
-        )
-        if (model.updatedAgo.isNotEmpty()) {
-            Text(
-                text = model.updatedAgo,
-                maxLines = 1,
-                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun DayColumn(day: WidgetDay) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = GlanceModifier.padding(horizontal = 4.dp)
-    ) {
-        Text(
-            text = day.label,
-            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp)
-        )
-        Text(text = day.emoji, style = TextStyle(fontSize = 18.sp))
-        Text(
-            text = day.maxTemp,
-            style = TextStyle(
-                color = GlanceTheme.colors.onSurface,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-        )
-        Text(
-            text = day.minTemp,
-            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp)
-        )
     }
 }

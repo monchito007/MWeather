@@ -117,7 +117,10 @@
     <string name="weather_thunderstorm_hail">Tormenta con granizo</string>
     <string name="weather_unknown">Desconocido</string>
     <string name="wind">Viento</string>
-    <string name="widget_description">El tiempo actual y los próximos 5 días</string>
+    <string name="widget_description">El tiempo actual con su cielo, las próximas horas y los próximos días</string>
+    <string name="widget_updated_at">Act. %1$s</string>
+    <string name="widget_rain_chance">Lluvia %1$d %%</string>
+    <string name="widget_snow_chance">Nieve %1$d %%</string>
     <string name="widget_no_data">Abre MWeather para cargar el tiempo</string>
     <string name="alerts">Avisos</string>
     <string name="rain_alerts">🌧️  Avisos de lluvia</string>
